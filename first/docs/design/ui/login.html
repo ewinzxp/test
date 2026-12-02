@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="login-body">
+  <section class="login-left">
+    <div class="login-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20">
+          <path d="M4 16a8 8 0 0 1 16 0"/><path d="M2 19.5h20"/><path d="M12 8V4"/>
+          <path d="m8.6 9.6-1.4-2.4M15.4 9.6l1.4-2.4"/>
+        </svg>
+      </span>
+      <strong>辰光</strong>
+      <span class="faint" style="font-size:11px;letter-spacing:.18em;">AGENT PLATFORM</span>
+    </div>
+
+    <div class="login-hero">
+      <h1>先看清谁在操作，<br>再把 Agent 交给他们。</h1>
+      <p>辰光把 Agent、模型、知识库与工具放在同一张台面上。从这个版本起，每个接口都先回答一个问题——你有权限做这件事吗。</p>
+
+      <div class="hero-ledger">
+        <div class="hero-stat"><b>9</b><span>受控业务模块</span></div>
+        <div class="hero-stat"><b>65</b><span>权限码</span></div>
+        <div class="hero-stat"><b>3</b><span>内置角色</span></div>
+      </div>
+    </div>
+
+    <div class="login-foot">
+      <span>v3.0 · RBAC</span>
+      <span>服务端强制判定</span>
+      <span>权限变更下一个请求生效</span>
+    </div>
+  </section>
+
+  <section class="login-right">
+    <div class="login-card">
+      <h2>登录控制台</h2>
+      <p class="login-sub">使用平台的账号密码，验证码为图形校验。</p>
+
+      <form class="login-form" id="login-form" novalidate>
+        <div class="field">
+          <label for="username">账号</label>
+          <input class="input" id="username" name="username" autocomplete="username" placeholder="admin" value="admin">
+        </div>
+
+        <div class="field">
+          <label for="password">密码</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••" value="123456">
+        </div>
+
+        <div class="field">
+          <label for="captcha">验证码</label>
+          <div class="captcha-row">
+            <input class="input" id="captcha" name="captcha" maxlength="4" placeholder="4 位字符" autocomplete="off">
+            <div class="captcha-img" id="captcha-img" title="点击刷新验证码"><span>7K9M</span></div>
+          </div>
+        </div>
+
+        <p class="login-error" id="login-error" role="alert"></p>
+
+        <button class="btn btn-primary" type="submit" style="height:38px;">登录</button>
+      </form>
+
+      <div class="login-hint">
+        演示账号 <b>admin</b> / <b>123456</b>，验证码为右侧图形所示 4 位字符。<br>
+        登录后可在右上角切换「运营 / 只读 / 未授权」身份，观察接口的 403 行为。
+      </div>
+    </div>
+  </section>
+
+  <script src="assets/data.js"></script>
+  <script>
+    (function () {
+      const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const img = document.getElementById('captcha-img');
+      const input = document.getElementById('captcha');
+      const err = document.getElementById('login-error');
+      let code = '';
+
+      function refresh() {
+        code = Array.from({ length: 4 }, () => CHARS[Math.floor(Math.random() * CHARS.length)]).join('');
+        img.querySelector('span').textContent = code;
+        img.animate(
+          [{ opacity: 0.2, transform: 'skewX(-4deg) translateY(-2px)' }, { opacity: 1, transform: 'skewX(-4deg) translateY(0)' }],
+          { duration: 220, easing: 'ease-out' }
+        );
+      }
+      refresh();
+      img.addEventListener('click', () => { refresh(); input.value = ''; input.focus(); });
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value;
+        if (!u || !p) { err.textContent = '请输入账号和密码。'; return; }
+        if (input.value.trim().toUpperCase() !== code) {
+          err.textContent = '验证码不正确，已刷新，请重新输入。';
+          refresh(); input.value = ''; input.focus();
+          return;
+        }
+        err.textContent = '';
+        const identityMap = { admin: 'super', lisi: 'operator', wangwu: 'viewer', zhangsan: 'none' };
+        localStorage.setItem('cg_identity', identityMap[u] || 'super');
+        sessionStorage.setItem('cg_flash', `${u} 登录成功`);
+        location.href = 'dashboard.html';
+      });
+    })();
+  </script>
+</body>
+</html>

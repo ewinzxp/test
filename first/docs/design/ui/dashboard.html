@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作台 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="dashboard">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <header class="page-head">
+          <div>
+            <h1>工作台</h1>
+            <p class="page-sub">今天平台上的账号变动、授权与拒绝。所有判定在服务端完成，<code>403</code> 不产生任何写入。</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn" href="profile.html">查看我的权限</a>
+            <a class="btn btn-primary" href="users.html">管理账号</a>
+          </div>
+        </header>
+
+        <section class="stat-row" aria-label="平台概况">
+          <article class="stat">
+            <span class="stat-label">平台账号</span>
+            <span class="stat-value">7<small>个</small></span>
+            <span class="stat-foot"><span class="down">1</span> 个账号尚未绑定角色</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">角色</span>
+            <span class="stat-value">4<small>个</small></span>
+            <span class="stat-foot">3 内置 · 1 自定义</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">权限码</span>
+            <span class="stat-value">65<small>条</small></span>
+            <span class="stat-foot">56 动作码 + 9 通配码</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">近 24 小时拒绝</span>
+            <span class="stat-value">12<small>次</small></span>
+            <span class="stat-foot"><span class="up">86%</span> 来自未授权账号</span>
+          </article>
+        </section>
+
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>角色与授权分布</h2>
+              <span class="count">7 账号</span>
+              <span class="spacer"></span>
+              <a class="btn-link" href="roles.html">管理角色</a>
+            </div>
+            <div class="panel-body">
+              <div class="role-bars" id="role-bars"></div>
+              <div class="note is-dawn" style="margin-top:18px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3 20 6v6c0 4.4-3.2 7.7-8 9-4.8-1.3-8-4.6-8-9V6Z"/></svg>
+                <span><strong>张三</strong> 于今日 08:05 创建，未绑定任何角色。登录后仅能访问本人信息，其余接口一律 <code>403</code>。管理员可在用户页随时补授权限。</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>最近事件</h2>
+                <span class="spacer"></span>
+                <span class="mono-sm">今日</span>
+              </div>
+              <div class="log-list" id="log-list"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>当前身份</h2>
+                <span class="spacer"></span>
+                <a class="btn-link" href="profile.html">详情</a>
+              </div>
+              <div class="panel-body" id="identity-card"></div>
+            </section>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>常用入口</h2>
+            <span class="spacer"></span>
+            <span class="mono-sm">系统管理</span>
+          </div>
+          <div class="quick-list">
+            <a class="quick-row" href="users.html">
+              <span class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.3"/></svg></span>
+              <span class="quick-main">
+                <span class="quick-title">用户管理</span>
+                <span class="quick-sub">创建账号、绑定角色、删除账号</span>
+              </span>
+              <span class="quick-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a class="quick-row" href="roles.html">
+              <span class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 4.4-3.2 7.7-8 9-4.8-1.3-8-4.6-8-9V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
+              <span class="quick-main">
+                <span class="quick-title">角色管理</span>
+                <span class="quick-sub">查看内置预设，编辑角色权限矩阵</span>
+              </span>
+              <span class="quick-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a class="quick-row" href="permissions.html">
+              <span class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 3l3 3"/></svg></span>
+              <span class="quick-main">
+                <span class="quick-title">权限管理</span>
+                <span class="quick-sub">65 条权限码，按模块分组维护</span>
+              </span>
+              <span class="quick-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+
+      /* 角色分布 */
+      const groups = [
+        { name: '管理员', code: 'admin', users: 1, tone: '', note: '内置 · 集合锁定' },
+        { name: '运营', code: 'operator', users: 2, tone: 'is-steel', note: '内置 · 23 条' },
+        { name: '只读', code: 'viewer', users: 2, tone: 'is-mint', note: '内置 · 18 条' },
+        { name: '知识库运营', code: 'knowledge_ops', users: 1, tone: 'is-muted', note: '自定义 · 10 条' },
+        { name: '未绑定角色', code: '', users: 1, tone: 'is-muted', note: '最小权限' },
+      ];
+      const host = document.getElementById('role-bars');
+      host.innerHTML = groups.map((g) => `
+        <div>
+          <div class="role-bar-head">
+            <span>${CG.esc(g.name)}</span>
+            <span class="faint" style="font-size:11px;">${CG.esc(g.note)}</span>
+            <span class="role-bar-count">${g.users} 人</span>
+          </div>
+          <div class="role-bar-track"><div class="role-bar-fill ${g.tone}" data-w="${(g.users / 7) * 100}"></div></div>
+        </div>`).join('');
+      requestAnimationFrame(() => {
+        host.querySelectorAll('.role-bar-fill').forEach((el) => { el.style.width = `${el.dataset.w}%`; });
+      });
+
+      /* 事件 */
+      document.getElementById('log-list').innerHTML = CG.ACTIVITY.slice(0, 5).map((a) => `
+        <div class="log-row">
+          <span class="log-time">${a.time}</span>
+          <span class="log-body">
+            <b>${CG.esc(a.who)}</b> <span>${CG.esc(a.text)}</span>
+            <div class="${a.result.startsWith('code=403') ? '' : 'faint'}" style="font-size:11.5px;">
+              ${a.result.startsWith('code=403')
+                ? `<code>${CG.esc(a.result)}</code> · <a class="btn-link" href="403.html?perm=${encodeURIComponent(a.perm || 'user:list')}&from=dashboard.html" style="font-size:11.5px;">查看拒绝原因</a>`
+                : `<span class="mono-sm">${CG.esc(a.result)}</span>`}
+            </div>
+          </span>
+        </div>`).join('');
+
+      /* 当前身份 */
+      const id = CG.identity();
+      document.getElementById('identity-card').innerHTML = `
+        <div style="display:flex;align-items:center;gap:11px;">
+          <span class="avatar ${id.superuser ? 'is-dawn' : ''}">${CG.esc(id.initial)}</span>
+          <div>
+            <div style="color:var(--text);font-size:13px;">${CG.esc(id.name)} <span class="mono-sm">@${CG.esc(id.handle)}</span></div>
+            <div class="muted" style="font-size:11.5px;">${CG.esc(id.roleLabel)}</div>
+          </div>
+          <span class="badge ${id.superuser ? 'badge-dawn' : id.codes.length ? 'badge-mint' : 'badge-muted'}" style="margin-left:auto;">
+            ${id.superuser ? '绕过判定' : id.codes.length ? id.codes.length + ' 条权限' : '无业务权限'}
+          </span>
+        </div>
+        <p class="muted" style="font-size:11.5px;margin-top:12px;line-height:1.7;">
+          ${id.superuser
+            ? '超管账号不参与权限匹配，所有接口直接放行。'
+            : id.codes.length
+              ? '每条请求按角色权限并集重新判定，撤权后下一个请求即生效。'
+              : '仅可访问 /users/me、/auth/* 与 /captcha，其余接口返回 403。'}
+        </p>`;
+    });
+  </script>
+</body>
+</html>

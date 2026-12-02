@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人资料 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="profile" data-crumbs="个人资料">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <header class="page-head">
+          <div>
+            <h1>个人资料</h1>
+            <p class="page-sub"><code>GET /users/me</code> 只要求登录，不需要任何权限码。响应额外返回 <code>permissions</code>，供界面展示与服务端判定对齐。</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" id="btn-switch">切换为只读身份</button>
+            <button class="btn btn-danger" id="btn-deny">模拟一次受限请求</button>
+          </div>
+        </header>
+
+        <div class="profile-grid">
+          <div class="stack">
+            <section class="panel">
+              <div class="profile-hero" id="profile-hero"></div>
+              <dl class="fact-list" id="profile-facts"></dl>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>权限来源</h2>
+                <span class="spacer"></span>
+                <span class="mono-sm">角色并集</span>
+              </div>
+              <div class="quick-list" id="sources"></div>
+            </section>
+
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span>JWT 只携带用户标识（<code>sub</code>），不包含权限。每次请求按角色重新查询，因此撤销角色后<strong>下一个请求立即生效</strong>，无需重新登录。</span>
+            </div>
+          </div>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>有效权限</h2>
+              <span class="spacer"></span>
+              <span class="badge badge-dawn no-dot hide" id="super-badge">超管 · 绕过判定</span>
+            </div>
+            <div class="perm-summary" id="perm-summary"></div>
+            <div id="perm-blocks"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+      const id = CG.identity();
+      const isSuper = id.superuser;
+      const codes = isSuper ? ['*'] : id.codes;
+      const total = 65;
+      const granted = isSuper ? total : codes.filter((c) => c !== '*').length;
+      const roleNames = id.userId ? CG.roleNames((CG.USERS.find((u) => u.id === id.userId) || {}).roles || []) : [];
+      const user = CG.USERS.find((u) => u.id === id.userId) || {};
+
+      document.getElementById('profile-hero').innerHTML = `
+        <span class="avatar ${isSuper ? 'is-dawn' : ''}">${CG.esc(id.initial)}</span>
+        <div>
+          <h2>${CG.esc(id.name)}</h2>
+          <p>@${CG.esc(id.handle)} · user_id ${id.userId}</p>
+        </div>
+        <span class="badge ${isSuper ? 'badge-dawn' : codes.length ? 'badge-mint' : 'badge-muted'}">${isSuper ? '超级管理员' : CG.esc(id.roleLabel)}</span>`;
+
+      document.getElementById('profile-facts').innerHTML = `
+        <div class="fact"><dt>邮箱</dt><dd>${CG.esc(user.email || '—')}</dd></div>
+        <div class="fact"><dt>部门</dt><dd>${CG.esc(user.dept || '—')}</dd></div>
+        <div class="fact"><dt>账号状态</dt><dd><span class="badge badge-mint">启用</span></dd></div>
+        <div class="fact"><dt>最近登录</dt><dd><span class="mono-sm">${CG.esc(user.lastLogin || '—')}</span></dd></div>
+        <div class="fact"><dt>创建时间</dt><dd><span class="mono-sm">${CG.esc(user.createdAt || '—')}</span></dd></div>
+        <div class="fact"><dt>角色</dt><dd>${roleNames.length ? roleNames.map((n) => `<span class="badge badge-steel no-dot" style="margin-right:4px;">${CG.esc(n)}</span>`).join('') : '<span class="badge badge-muted">未绑定角色</span>'}</dd></div>
+        <div class="fact"><dt>超管标识</dt><dd><span class="mono-sm">${isSuper ? 'is_superuser = true' : 'is_superuser = false'}</span></dd></div>`;
+
+      /* 权限来源 */
+      const roles = roleNames.length ? CG.ROLES.filter((r) => roleNames.includes(r.name)) : [];
+      document.getElementById('sources').innerHTML = roles.length
+        ? roles.map((r) => `
+          <a class="quick-row" href="role-detail.html?id=${r.id}">
+            <span class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 4.4-3.2 7.7-8 9-4.8-1.3-8-4.6-8-9V6Z"/></svg></span>
+            <span class="quick-main">
+              <span class="quick-title">${CG.esc(r.name)} <span class="mono-sm">${CG.esc(r.code)}</span></span>
+              <span class="quick-sub">${r.count} 条权限${r.builtin ? ' · 内置' : ' · 自定义'}</span>
+            </span>
+            <span class="quick-go">${CG.icon('chevron')}</span>
+          </a>`).join('')
+        : '<div class="panel-body"><p class="muted" style="font-size:12px;">无角色来源。管理员可通过「分配角色」补充权限。</p></div>';
+
+      /* 概览圆环 */
+      document.getElementById('super-badge').classList.toggle('hide', !isSuper);
+      const circumference = 2 * Math.PI * 26;
+      const offset = circumference * (1 - granted / total);
+      document.getElementById('perm-summary').innerHTML = `
+        <div class="perm-donut">
+          <svg width="62" height="62" viewBox="0 0 62 62">
+            <circle cx="31" cy="31" r="26" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="5"/>
+            <circle cx="31" cy="31" r="26" fill="none" stroke="${isSuper ? '#E9A87A' : granted ? '#63C9A6' : '#5D6A82'}" stroke-width="5"
+              stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference}" data-off="${offset}"/>
+          </svg>
+          <b>${isSuper ? '全' : granted}</b>
+        </div>
+        <p>${isSuper
+          ? '<strong>绕过全部判定。</strong>有效权限为通配，接口不参与权限匹配。'
+          : granted
+            ? `<strong>${granted} / ${total}</strong> 条权限码。仅显示与当前角色相关的模块。`
+            : '<strong>没有业务权限。</strong>登录正常，但除本人信息外的接口都返回 403。'}</p>`;
+      requestAnimationFrame(() => {
+        const ring = document.querySelector('.perm-donut circle:last-child');
+        if (ring) ring.style.transition = 'stroke-dashoffset 1s cubic-bezier(.22,.61,.36,1) .2s', ring.style.strokeDashoffset = ring.dataset.off;
+      });
+
+      /* 分组 */
+      const blocks = document.getElementById('perm-blocks');
+      if (isSuper) {
+        blocks.innerHTML = `
+          <div class="perm-block">
+            <div class="perm-block-head"><span>通配权限</span><span class="count">["*"]</span></div>
+            <div class="code-pills"><span class="code-pill is-star">*</span></div>
+            <p class="muted" style="font-size:11.5px;margin-top:9px;line-height:1.7;">超级管理员不读取角色权限集合，<code>permissions</code> 直接返回 <code>["*"]</code>。</p>
+          </div>
+          <div class="perm-block">
+            <div class="perm-block-head"><span>模块通配码</span><span class="count">9 条</span></div>
+            <div class="code-pills">${CG.WILDCARDS.map((c) => `<span class="code-pill is-wild">${CG.esc(c)}</span>`).join('')}</div>
+          </div>`;
+      } else if (!granted) {
+        blocks.innerHTML = `
+          <div class="perm-block">
+            <div class="note" style="margin:0;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span>新账号默认<strong>无角色、无业务权限</strong>。可以正常登录、查看本页；管理员的「分配角色」完成后，下一个请求即可访问对应接口。</span>
+            </div>
+          </div>`;
+      } else {
+        blocks.innerHTML = CG.MODULES.map((m) => {
+          const list = m.actions
+            .map((a) => `${m.key}:${a}`)
+            .filter((c) => codes.includes(c));
+          if (!list.length) return '';
+          return `
+            <div class="perm-block">
+              <div class="perm-block-head"><span>${CG.esc(m.label)}</span><span class="count">${list.length}</span></div>
+              <div class="code-pills">${list.map((c) => `<span class="code-pill">${CG.esc(c)}</span>`).join('')}</div>
+            </div>`;
+        }).join('');
+      }
+
+      /* 操作 */
+      document.getElementById('btn-switch').addEventListener('click', () => {
+        CG.setIdentity(isSuper ? 'viewer' : 'super');
+        location.reload();
+      });
+      document.getElementById('btn-deny').addEventListener('click', () => {
+        CG.goDenied('agent:delete', 'profile.html');
+      });
+    });
+  </script>
+</body>
+</html>

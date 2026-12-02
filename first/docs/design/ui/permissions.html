@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>权限管理 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="permissions" data-crumbs="系统管理, 权限管理">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <header class="page-head">
+          <div>
+            <h1>权限管理</h1>
+            <p class="page-sub">65 条权限码，按 9 个模块分组。模块名必须在白名单内；动作可以自定义，但只有接口映射表中出现的动作会被实际校验。</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-primary" id="btn-new-perm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              新建权限
+            </button>
+          </div>
+        </header>
+
+        <section class="panel">
+          <div class="toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>
+              <input class="input" id="q" type="search" placeholder="搜索权限码或模块" aria-label="搜索权限码">
+            </label>
+            <select class="select" id="f-module" aria-label="按模块筛选" style="width:150px;">
+              <option value="">全部模块</option>
+            </select>
+            <span class="spacer"></span>
+            <span class="toolbar-meta" id="perm-meta">65 条权限码</span>
+          </div>
+          <div class="panel-body">
+            <div class="code-groups" id="code-groups"></div>
+            <p class="muted hide" id="empty" style="font-size:12.5px;padding:18px 0;">没有匹配的权限码。</p>
+          </div>
+        </section>
+
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>判定顺序</h2>
+              <span class="spacer"></span>
+              <span class="mono-sm">先认证，再授权</span>
+            </div>
+            <div class="panel-body">
+              <ol class="perm-steps">
+                <li><span class="step-n">1</span><div><strong>超管放行</strong><p>账号 <code>is_superuser=true</code> 时绕过全部判定。</p></div></li>
+                <li><span class="step-n">2</span><div><strong>完全相同权限码</strong><p>有效权限集合中包含被要求的权限码。</p></div></li>
+                <li><span class="step-n">3</span><div><strong>模块通配</strong><p>集合中包含 <code>所需模块:*</code>，即放行该模块全部动作。</p></div></li>
+                <li><span class="step-n">4</span><div><strong>拒绝</strong><p>以上都不命中，返回 <code>code=403</code>，且不执行任何业务逻辑。</p></div></li>
+              </ol>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>创建规则</h2>
+              <span class="spacer"></span>
+              <span class="mono-sm">4034</span>
+            </div>
+            <div class="panel-body stack" style="gap:12px;">
+              <div class="field">
+                <label>格式</label>
+                <code class="rule-code">^[a-z][a-z0-9-]*:(?:[a-z][a-z0-9-]*|\*)$</code>
+              </div>
+              <div class="field">
+                <label>模块白名单</label>
+                <div class="inline-meta">
+                  <span class="code-pill">user</span><span class="code-pill">role</span><span class="code-pill">permission</span>
+                  <span class="code-pill">provider</span><span class="code-pill">model</span><span class="code-pill">prompt</span>
+                  <span class="code-pill">knowledge</span><span class="code-pill">tool</span><span class="code-pill">agent</span>
+                </div>
+              </div>
+              <p class="muted" style="font-size:12px;line-height:1.7;">状态码复用：格式非法或模块不在白名单返回 <code>4034</code>；删除内置权限码返回 <code>4031</code>。</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="scrim" id="perm-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="perm-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="perm-title">新建权限</h2>
+          <p>权限码全局唯一。新增后还需在角色详情中勾选，才会被角色持有。</p>
+        </div>
+        <button class="icon-btn" data-close="perm-modal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="perm-form">
+        <div class="modal-body">
+          <div class="field">
+            <label for="p-code">权限码</label>
+            <input class="input" id="p-code" placeholder="knowledge:export" autocomplete="off" spellcheck="false">
+            <span class="hint">形如 <code>模块:动作</code>，例如 <code>prompt:archive</code> 或 <code>agent:*</code>。</span>
+          </div>
+          <div class="field">
+            <label for="p-name">显示名称</label>
+            <input class="input" id="p-name" placeholder="导出知识库" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="p-desc">描述</label>
+            <input class="input" id="p-desc" placeholder="说明这条权限允许做什么" autocomplete="off">
+          </div>
+          <div class="note is-ember hide" id="perm-error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+            <span id="perm-error-text"></span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="mono-sm">POST /permissions</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" data-close="perm-modal">取消</button>
+          <button type="submit" class="btn btn-primary">创建权限</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .perm-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: none; }
+    .perm-steps li { display: flex; gap: 12px; }
+    .step-n {
+      width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%;
+      border: 1px solid rgba(233,168,122,.35); color: var(--dawn);
+      font-family: var(--mono); font-size: 11px; display: grid; place-items: center;
+      background: var(--dawn-wash); margin-top: 1px;
+    }
+    .perm-steps strong { font-size: 12.8px; font-weight: 500; color: var(--text); }
+    .perm-steps p { font-size: 11.8px; color: var(--muted); margin-top: 2px; line-height: 1.6; }
+    .rule-code { font-family: var(--mono); font-size: 11.5px; color: var(--dawn-2); background: rgba(7,10,18,.5); border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; overflow-x: auto; white-space: nowrap; }
+    .code-row .del { border: 0; background: none; color: var(--faint); cursor: pointer; padding: 2px; opacity: 0; transition: all .14s ease; }
+    .code-row:hover .del { opacity: 1; }
+    .code-row .del:hover { color: var(--ember); }
+    .code-row .del svg { width: 12px; height: 12px; }
+  </style>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+      const custom = []; // 本次会话新建的权限
+      let filter = { q: '', module: '' };
+
+      const moduleSelect = document.getElementById('f-module');
+      CG.MODULES.forEach((m) => {
+        const o = document.createElement('option');
+        o.value = m.key; o.textContent = m.label;
+        moduleSelect.appendChild(o);
+      });
+
+      function allEntries() {
+        return CG.MODULES.map((m) => ({
+          ...m,
+          entries: m.actions.map((a) => ({ code: `${m.key}:${a}`, action: a, builtin: true }))
+            .concat([{ code: `${m.key}:*`, action: '*', builtin: true }])
+            .concat(custom.filter((c) => c.code.startsWith(`${m.key}:`)).map((c) => ({ ...c, builtin: false }))),
+        }));
+      }
+
+      function refCount(code) {
+        return CG.ROLES.filter((r) => r.codes.includes(code) || r.code === 'admin').length;
+      }
+
+      function render() {
+        const q = filter.q.trim().toLowerCase();
+        const groups = allEntries()
+          .filter((g) => !filter.module || g.key === filter.module)
+          .map((g) => {
+            const entries = g.entries.filter((e) => !q || e.code.toLowerCase().includes(q) || g.label.toLowerCase().includes(q));
+            return { ...g, entries };
+          })
+          .filter((g) => g.entries.length);
+
+        document.getElementById('code-groups').innerHTML = groups.map((g) => `
+          <section class="code-group">
+            <div class="code-group-head">
+              <h3>${CG.esc(g.label)}</h3>
+              <span class="mono-sm">${CG.esc(g.key)}</span>
+              <span class="count">${g.entries.length}</span>
+            </div>
+            <div class="code-rows">
+              ${g.entries.map((e) => `
+                <div class="code-row">
+                  <code>${CG.esc(e.code)}</code>
+                  <span>${e.action === '*' ? '全部动作' : CG.esc(CG.ACTIONS[e.action] || e.action)}</span>
+                  <span class="spacer"></span>
+                  <span class="used">${refCount(e.code)} 角色</span>
+                  <button class="del" data-code="${CG.esc(e.code)}" title="删除权限码" aria-label="删除 ${CG.esc(e.code)}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+                  </button>
+                </div>`).join('')}
+            </div>
+          </section>`).join('');
+
+        document.getElementById('empty').classList.toggle('hide', groups.length > 0);
+        const shown = groups.reduce((n, g) => n + g.entries.length, 0);
+        const total = 65 + custom.length;
+        document.getElementById('perm-meta').textContent = q || filter.module ? `匹配 ${shown} 条，共 ${total} 条` : `${total} 条权限码`;
+      }
+
+      document.getElementById('q').addEventListener('input', (e) => { filter.q = e.target.value; render(); });
+      moduleSelect.addEventListener('change', (e) => { filter.module = e.target.value; render(); });
+
+      document.getElementById('code-groups').addEventListener('click', (e) => {
+        const btn = e.target.closest('.del');
+        if (!btn) return;
+        if (!CG.hasPermission('permission:delete')) return CG.goDenied('permission:delete', 'permissions.html');
+        const isBuiltin = !custom.some((c) => c.code === btn.dataset.code);
+        if (isBuiltin) {
+          CG.toast('error', '无法删除内置权限', `${btn.dataset.code} 是内置权限码，服务端返回 4031`);
+        } else {
+          const i = custom.findIndex((c) => c.code === btn.dataset.code);
+          custom.splice(i, 1);
+          render();
+          CG.toast('success', '权限已删除', btn.dataset.code);
+        }
+      });
+
+      /* ---------- 新建 ---------- */
+      const modal = 'perm-modal';
+      const codeInput = document.getElementById('p-code');
+      const errBox = document.getElementById('perm-error');
+      const errText = document.getElementById('perm-error-text');
+
+      function validateCode(raw) {
+        const code = raw.trim();
+        if (!code) return '请输入权限码。';
+        if (!/^[a-z][a-z0-9-]*:(?:[a-z][a-z0-9-]*|\*)$/.test(code)) {
+          return `权限码格式不合法（4034）。需要形如 module:action 的小写形式，收到的是「${code}」。`;
+        }
+        const mod = code.split(':')[0];
+        if (!CG.MODULES.some((m) => m.key === mod)) {
+          return `模块「${mod}」不在白名单内（4034）。可用模块：user、role、permission、provider、model、prompt、knowledge、tool、agent。`;
+        }
+        if (CG.ALL_CODES.includes(code) || CG.WILDCARDS.includes(code) || custom.some((c) => c.code === code)) {
+          return `权限码「${code}」已存在（4034），权限码需全局唯一。`;
+        }
+        return '';
+      }
+
+      function openModal(prefill) {
+        if (!CG.hasPermission('permission:create')) return CG.goDenied('permission:create', 'permissions.html');
+        errBox.classList.add('hide');
+        ['p-code', 'p-name', 'p-desc'].forEach((i) => { document.getElementById(i).value = ''; });
+        CG.openOverlay(modal);
+        if (prefill) {
+          codeInput.value = prefill;
+          const msg = validateCode(prefill);
+          if (msg) { errText.textContent = msg; errBox.classList.remove('hide'); }
+        }
+      }
+
+      document.getElementById('btn-new-perm').addEventListener('click', () => openModal(''));
+      document.getElementById('perm-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = codeInput.value.trim();
+        const name = document.getElementById('p-name').value.trim();
+        const msg = validateCode(code);
+        if (msg) { errText.textContent = msg; errBox.classList.remove('hide'); return; }
+        custom.push({ code, name: name || code, builtin: false });
+        CG.closeOverlay(modal);
+        render();
+        CG.toast('success', '权限已创建', `${code}，可在角色详情中勾选授予`);
+      });
+
+      render();
+
+      /* 截图深链 */
+      if (CG.query('dialog') === 'create') {
+        const pre = CG.query('code');
+        openModal(pre || '');
+        if (pre) {
+          document.getElementById('p-name').value = '读取用户（示例）';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

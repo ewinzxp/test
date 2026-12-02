@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>角色权限 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="role-detail" data-crumbs="系统管理, 角色管理">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <header class="page-head">
+          <div>
+            <h1 id="role-title">角色</h1>
+            <p class="page-sub" id="role-sub"></p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-danger" id="btn-delete-role">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+              删除角色
+            </button>
+            <button class="btn btn-primary" id="btn-save">保存更改</button>
+          </div>
+        </header>
+
+        <div class="role-layout">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>权限矩阵</h2>
+              <span class="count" id="matrix-count">0 条</span>
+              <span class="spacer"></span>
+              <span class="inline-meta" style="font-size:11px;">
+                <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:9px;height:9px;border-radius:2px;background:rgba(233,168,122,.16);border:1px solid rgba(233,168,122,.5);display:inline-block;"></i>已授权</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:9px;height:9px;border-radius:2px;border:1px solid var(--line);display:inline-block;"></i>未授权</span>
+              </span>
+            </div>
+
+            <div class="note is-dawn hide" id="locked-note" style="margin:16px 18px 0;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span><strong>集合锁定。</strong>管理员角色固定持有全部 65 条权限码，包括 9 条模块通配码。任何修改请求都会返回 <code>4031</code>。</span>
+            </div>
+
+            <div class="matrix-wrap" style="padding: 6px 0 4px;">
+              <table class="matrix" id="matrix">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <div class="toolbar" style="border-bottom:0;border-top:1px solid var(--line-soft);">
+              <span class="toolbar-meta" id="dirty-meta">改动会在保存后写回角色，不影响其他角色。</span>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost btn-sm" id="btn-reset" disabled>撤销更改</button>
+              <button class="btn btn-sm" id="btn-save-2">保存更改</button>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-head"><h2>角色信息</h2></div>
+              <dl class="fact-list" id="facts"></dl>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>绑定账号</h2>
+                <span class="count" id="user-count">0</span>
+              </div>
+              <div class="quick-list" id="bound-users"></div>
+            </section>
+
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span>保存权限集合需要 <code>role:assign</code>。权限变更后，持有该角色的账号下一个请求即按新集合判定。</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="scrim" id="delete-modal" hidden>
+    <div class="modal is-sm" role="dialog" aria-modal="true" aria-labelledby="del-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="del-title">删除角色</h2>
+          <p id="del-sub"></p>
+        </div>
+        <button class="icon-btn" data-close="delete-modal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="note is-ember" id="del-note"></div>
+      </div>
+      <div class="modal-foot">
+        <span class="mono-sm">DELETE /roles/{id}</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-close="delete-modal">取消</button>
+        <button class="btn btn-danger" id="del-confirm">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script>
+    (function () {
+      const id = Number(new URLSearchParams(location.search).get('id') || 1);
+      const role = window.CG.ROLES.find((r) => r.id === id) || window.CG.ROLES[0];
+      document.body.dataset.crumbs = `系统管理, 角色管理, ${role.name}`;
+    })();
+  </script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+      const id = Number(CG.query('id') || 1);
+      const role = CG.ROLES.find((r) => r.id === id) || CG.ROLES[0];
+      const storeKey = `cg_role_codes_${role.id}`;
+      const stored = sessionStorage.getItem(storeKey);
+      let original = stored ? JSON.parse(stored) : [...role.codes];
+      let current = new Set(original);
+
+      document.title = `${role.name} · 角色权限 · 辰光 Agent`;
+      document.getElementById('role-title').innerHTML =
+        `${CG.esc(role.name)} <span class="mono-sm" style="font-size:13px;vertical-align:middle;">${CG.esc(role.code)}</span>`
+        + (role.builtin ? ' <span class="badge badge-muted no-dot" style="vertical-align:middle;font-size:10.5px;">内置</span>' : '');
+      document.getElementById('role-sub').textContent = role.desc;
+
+      const locked = role.locked;
+      document.getElementById('locked-note').classList.toggle('hide', !locked);
+      if (locked) {
+        document.getElementById('btn-save').className = 'btn';
+        document.getElementById('btn-save').disabled = true;
+        document.getElementById('btn-save').innerHTML = `${CG.icon('lock')} 集合锁定`;
+        document.getElementById('btn-save-2').disabled = true;
+        document.getElementById('btn-save-2').textContent = '集合锁定';
+      }
+
+      /* ---------- 矩阵 ---------- */
+      const acts = CG.MATRIX_ACTIONS;
+      const thead = document.querySelector('#matrix thead');
+      thead.innerHTML = `<tr>
+        <th>模块</th>
+        ${acts.map((a) => `<th title="${CG.esc(a)}">${CG.esc(CG.ACTIONS[a])}</th>`).join('')}
+        <th title="模块通配码，例如 agent:*">通配</th>
+      </tr>`;
+
+      function cellHtml(mod, act) {
+        if (!mod.actions.includes(act)) return '<td><span class="cell"><button disabled style="border-color:transparent;opacity:.16;" aria-label="不适用"></button></span></td>';
+        const code = `${mod.key}:${act}`;
+        const on = current.has(code);
+        return `<td><span class="cell"><button type="button" data-code="${code}" aria-pressed="${on}" ${locked ? 'disabled' : ''} aria-label="${CG.esc(mod.label)} ${CG.esc(CG.ACTIONS[act])}">${CG.icon('check')}</button></span></td>`;
+      }
+
+      function wildHtml(mod) {
+        const code = `${mod.key}:*`;
+        const on = current.has(code);
+        return `<td><span class="cell is-wildcard"><button type="button" data-code="${code}" aria-pressed="${on}" ${locked ? 'disabled' : ''} aria-label="${CG.esc(mod.label)} 通配">${CG.icon('check')}</button></span></td>`;
+      }
+
+      function renderMatrix() {
+        const tbody = document.querySelector('#matrix tbody');
+        tbody.innerHTML = CG.MODULES.map((m) => `
+          <tr>
+            <td>
+              <span class="matrix-module">${CG.esc(m.label)} <code>${CG.esc(m.key)}</code></span>
+            </td>
+            ${acts.map((a) => cellHtml(m, a)).join('')}
+            ${wildHtml(m)}
+          </tr>`).join('');
+        tbody.querySelectorAll('button[data-code]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const code = b.dataset.code;
+            if (current.has(code)) current.delete(code); else current.add(code);
+            b.setAttribute('aria-pressed', current.has(code));
+            updateMeta();
+          });
+        });
+        updateMeta();
+      }
+
+      function updateMeta() {
+        document.getElementById('matrix-count').textContent = `${current.size} 条`;
+        document.getElementById('user-count').textContent = `${boundUsers().length}`;
+        const changed = current.size !== original.length || [...current].some((c) => !original.includes(c));
+        document.getElementById('btn-reset').disabled = !changed || locked;
+        const meta = document.getElementById('dirty-meta');
+        if (changed) {
+          meta.innerHTML = `<span style="color:var(--dawn);">有 ${Math.abs(current.size - original.length) || '若干'} 处未保存的更改。</span> 保存后，持有该角色的账号下一个请求即生效。`;
+        } else {
+          meta.textContent = '改动会在保存后写回角色，不影响其他角色。';
+        }
+      }
+
+      /* ---------- 事实与账号 ---------- */
+      function boundUsers() {
+        return CG.USERS.filter((u) => u.roles.includes(role.code));
+      }
+
+      function renderFacts() {
+        const wild = role.codes.filter((c) => c.endsWith(':*')).length;
+        document.getElementById('facts').innerHTML = `
+          <div class="fact"><dt>角色 code</dt><dd><span class="mono-sm">${CG.esc(role.code)}</span></dd></div>
+          <div class="fact"><dt>类型</dt><dd>${role.builtin ? '内置角色' : '自定义角色'}</dd></div>
+          <div class="fact"><dt>权限集合</dt><dd>${current.size} 条${wild ? ` · 含 ${wild} 条通配` : ''}</dd></div>
+          <div class="fact"><dt>可变性</dt><dd>${locked ? '<span class="badge badge-dawn">固定全量</span>' : '名称、描述与权限集合可编辑'}</dd></div>
+          <div class="fact"><dt>删除</dt><dd>${role.builtin ? '不可删除（4031）' : '可删除，需先解除绑定'}</dd></div>
+          <div class="fact"><dt>创建时间</dt><dd><span class="mono-sm">${role.builtin ? '2026-01-01' : '2026-11-28'}</span></dd></div>`;
+      }
+
+      function renderBound() {
+        const list = boundUsers();
+        document.getElementById('bound-users').innerHTML = list.length
+          ? list.map((u) => `
+            <a class="quick-row" href="users.html">
+              <span class="avatar ${u.super ? 'is-dawn' : ''}">${CG.esc(u.initial)}</span>
+              <span class="quick-main">
+                <span class="quick-title">${CG.esc(u.name)}</span>
+                <span class="quick-sub">@${CG.esc(u.username)} · ${CG.esc(u.dept)}</span>
+              </span>
+              <span class="quick-go">${CG.icon('chevron')}</span>
+            </a>`).join('')
+          : '<div class="panel-body"><p class="muted" style="font-size:12px;">暂无账号绑定该角色。</p></div>';
+      }
+
+      /* ---------- 保存 / 撤销 / 删除 ---------- */
+      function save() {
+        if (locked) { CG.toast('error', '集合锁定', '管理员角色的权限集合固定为全量，修改请求返回 4031'); return; }
+        if (!CG.hasPermission('role:assign')) return CG.goDenied('role:assign', `role-detail.html?id=${role.id}`);
+        original = [...current];
+        sessionStorage.setItem(storeKey, JSON.stringify(original));
+        role.codes = [...original];
+        role.count = original.length;
+        renderFacts();
+        updateMeta();
+        CG.toast('success', '权限已保存', `${role.name} 现有 ${original.length} 条权限，下一个请求生效`);
+      }
+
+      document.getElementById('btn-save').addEventListener('click', save);
+      document.getElementById('btn-save-2').addEventListener('click', save);
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        current = new Set(original);
+        renderMatrix();
+        renderFacts();
+        CG.toast('info', '已撤销更改', '权限矩阵恢复到最近一次保存的状态');
+      });
+
+      document.getElementById('btn-delete-role').addEventListener('click', () => {
+        if (role.builtin) {
+          CG.toast('error', '无法删除内置角色', `${role.name} 是内置角色，服务端返回 4031`);
+          return;
+        }
+        if (!CG.hasPermission('role:delete')) return CG.goDenied('role:delete', `role-detail.html?id=${role.id}`);
+        document.getElementById('del-sub').textContent = `${role.name} · ${role.code}`;
+        document.getElementById('del-note').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg><span>删除前必须清理 <code>user_roles</code> 与 <code>role_permissions</code> 中的关联记录。SQLite 默认未启用外键级联，服务端会显式清理。</span>`;
+        CG.openOverlay('delete-modal');
+      });
+
+      document.getElementById('del-confirm').addEventListener('click', () => {
+        const idx = CG.ROLES.findIndex((r) => r.id === role.id);
+        if (idx >= 0) CG.ROLES.splice(idx, 1);
+        sessionStorage.setItem('cg_flash', `${role.name} 已删除`);
+        location.href = 'roles.html';
+      });
+
+      renderMatrix();
+      renderFacts();
+      renderBound();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>无权限 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="denied" data-crumbs="无权限">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page" style="max-width:none;padding-top:0;">
+        <div class="deny-wrap">
+          <div class="deny">
+            <div class="deny-code">403</div>
+            <h1>这一步被拦下了</h1>
+            <p id="deny-copy"></p>
+
+            <div class="deny-perm">
+              <span class="deny-perm-label">需要权限</span>
+              <code id="deny-perm">user:create</code>
+              <span class="spacer"></span>
+              <span class="badge" id="deny-identity"></span>
+            </div>
+
+            <div class="note is-dawn hide" id="super-note" style="margin-top:14px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3 20 6v6c0 4.4-3.2 7.7-8 9-4.8-1.3-8-4.6-8-9V6Z"/></svg>
+              <span>当前身份是超级管理员，真实请求不会被拦截。本页用于查看拒绝语义与展示 403 状态。</span>
+            </div>
+
+            <div class="deny-actions">
+              <a class="btn btn-primary" id="btn-back" href="users.html">返回上一页</a>
+              <button class="btn" id="btn-become-super">切换到超级管理员</button>
+              <a class="btn btn-ghost" href="profile.html">查看我的权限</a>
+            </div>
+
+            <pre class="deny-json" id="deny-json"></pre>
+
+            <div class="deny-foot">
+              <span>判定在业务逻辑之前完成</span>
+              <span>被拒绝的请求不产生任何写入</span>
+              <span id="deny-why"></span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <style>
+    .deny-wrap { padding-top: 56px; }
+    .deny-json {
+      margin: 22px 0 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line-soft);
+      border-radius: 9px;
+      background: rgba(7, 10, 18, 0.62);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: var(--text-2);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .deny-json .k { color: #9BB4D6; }
+    .deny-json .s { color: #A9D8C4; }
+    .deny-json .n { color: var(--dawn-2); }
+    .deny-json .r { color: #EF9A91; }
+  </style>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+      const perm = CG.query('perm') || 'user:create';
+      const from = CG.query('from') || 'users.html';
+      const id = CG.identity();
+      const safeFrom = /^[a-z0-9-]+\.html/i.test(from) ? from : 'dashboard.html';
+
+      document.getElementById('deny-perm').textContent = perm;
+      document.getElementById('deny-identity').textContent = `${id.name} · ${id.superuser ? '超管' : id.roleLabel}`;
+      document.getElementById('deny-identity').className = `badge ${id.superuser ? 'badge-dawn' : id.codes.length ? 'badge-steel' : 'badge-muted'}`;
+      document.getElementById('super-note').classList.toggle('hide', !id.superuser);
+      document.getElementById('deny-why').textContent = CG.denialsFor(perm);
+      document.getElementById('btn-back').href = safeFrom;
+
+      document.getElementById('deny-copy').innerHTML = id.superuser
+        ? `这通常是演示入口。真实调用时，超级管理员会直接放行；下面展示的是普通身份会收到的响应。`
+        : `当前身份「${CG.esc(id.name)} · ${CG.esc(id.roleLabel)}」不在有效权限集合中命中 <code>${CG.esc(perm)}</code>。请求在进入业务逻辑之前就被拒绝，没有产生任何数据变更。`;
+
+      const method = perm.endsWith(':delete') ? 'DELETE' : (perm.endsWith(':list') || perm.endsWith(':read')) ? 'GET' : 'POST';
+      document.getElementById('deny-json').innerHTML =
+        `<span class="k">HTTP</span> 200 · <span class="k">${method}</span> /api/v1/…\n` +
+        `{\n  <span class="k">"code"</span>: <span class="r">403</span>,\n  <span class="k">"message"</span>: <span class="s">"无权限执行此操作，需要权限：${CG.esc(perm)}"</span>,\n  <span class="k">"data"</span>: <span class="r">null</span>\n}`;
+
+      document.getElementById('btn-become-super').addEventListener('click', () => {
+        CG.setIdentity('super');
+        sessionStorage.setItem('cg_flash', '已切换为超级管理员，重新发起请求');
+        location.href = safeFrom;
+      });
+    });
+  </script>
+</body>
+</html>

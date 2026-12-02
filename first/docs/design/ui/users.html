@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用户管理 · 辰光 Agent</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="users" data-crumbs="系统管理, 用户管理">
+  <div class="app">
+    <aside class="rail" id="rail"></aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <header class="page-head">
+          <div>
+            <h1>用户管理</h1>
+            <p class="page-sub">7 个账号，其中 1 个尚未绑定角色。创建账号时可直接分配角色；不选角色时按最小权限处理。</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-primary" id="btn-create">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              新建用户
+            </button>
+          </div>
+        </header>
+
+        <section class="panel" id="list-panel">
+          <div class="toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>
+              <input class="input" id="q" type="search" placeholder="搜索用户名、姓名或邮箱" aria-label="搜索用户">
+            </label>
+            <select class="select" id="f-role" aria-label="按角色筛选" style="width:136px;">
+              <option value="">全部角色</option>
+            </select>
+            <select class="select" id="f-status" aria-label="按状态筛选" style="width:118px;">
+              <option value="">全部状态</option>
+              <option value="active">启用</option>
+              <option value="disabled">已禁用</option>
+            </select>
+            <span class="spacer"></span>
+            <span class="toolbar-meta" id="result-meta">共 7 条</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th style="width:28%;">用户</th>
+                  <th>邮箱</th>
+                  <th>角色</th>
+                  <th>状态</th>
+                  <th>最近登录</th>
+                  <th class="col-actions" style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <span id="page-summary">第 1–5 条，共 7 条</span>
+            <span class="spacer"></span>
+            <button class="page-btn" id="prev" aria-label="上一页">‹</button>
+            <div id="page-nums" style="display:flex;gap:5px;"></div>
+            <button class="page-btn" id="next" aria-label="下一页">›</button>
+          </div>
+        </section>
+
+        <section class="panel hide" id="denied-panel">
+          <div class="panel-body">
+            <div class="note is-ember">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span>
+                <strong>无法加载账号列表。</strong>当前身份没有 <code>user:list</code>，服务端在执行查询之前就返回了 403。<br>
+                <a class="btn-link" href="403.html?perm=user%3Alist&from=users.html" style="margin-top:6px;display:inline-block;">查看完整拒绝说明</a>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>本页涉及的授权规则</h2>
+            <span class="spacer"></span>
+            <span class="mono-sm">PRD 6.4.5 · 6.4.7</span>
+          </div>
+          <div class="panel-body grid-2">
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span><strong>创建即赋权。</strong>携带 <code>role_ids</code> 创建账号需要同时具备 <code>user:create</code> 与 <code>user:assign</code>，否则返回 <code>4035</code> 且账号不会被写入。</span>
+            </div>
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span><strong>最小权限。</strong>不传角色创建的是纯账号，登录后只能访问 <code>/users/me</code>、<code>/auth/*</code> 与 <code>/captcha</code>。</span>
+            </div>
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span><strong>不能删除自己。</strong><code>DELETE /users/{id}</code> 指向当前登录账号时返回 <code>4032</code>，删除动作不会发生。</span>
+            </div>
+            <div class="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span><strong>管理员角色仅超管可分。</strong>分配或撤销内置 <code>admin</code> 角色只限 <code>is_superuser=true</code> 的账号，其他账号一律 <code>4035</code>。</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 新建用户 -->
+  <div class="scrim" id="create-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="create-title">新建用户</h2>
+          <p>创建后立即生效。选择角色是可选项，不选则账号没有任何业务权限。</p>
+        </div>
+        <button class="icon-btn" data-close="create-modal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="create-form">
+        <div class="modal-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field">
+              <label for="c-username">用户名</label>
+              <input class="input" id="c-username" name="username" placeholder="如 zhangsan" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="c-email">邮箱</label>
+              <input class="input" id="c-email" name="email" type="email" placeholder="name@chenguang.ai" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="c-password">初始密码</label>
+            <input class="input" id="c-password" name="password" type="password" placeholder="至少 6 位" autocomplete="new-password">
+            <span class="hint">密码使用 bcrypt 存储，登录后由用户自行修改。</span>
+          </div>
+
+          <div class="field">
+            <label>角色（可选）</label>
+            <div class="role-check-list" id="create-roles"></div>
+            <span class="hint" id="create-assign-hint"></span>
+          </div>
+
+          <div class="note is-ember hide" id="create-error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+            <span id="create-error-text"></span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="foot-note">POST /users</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" data-close="create-modal">取消</button>
+          <button type="submit" class="btn btn-primary">创建用户</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分配角色 -->
+  <div class="drawer-scrim" id="assign-drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="assign-title">
+      <div class="drawer-head">
+        <div>
+          <h2 id="assign-title">分配角色</h2>
+          <p id="assign-sub">整组替换该用户的角色集合</p>
+        </div>
+        <button class="icon-btn" data-close="assign-drawer" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span>保存后<strong>下一个请求立即生效</strong>，无需用户重新登录。JWT 只携带用户标识，不含权限。</span>
+        </div>
+        <div class="role-check-list" id="assign-roles"></div>
+        <div class="note is-ember hide" id="assign-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+          <span id="assign-error-text"></span>
+        </div>
+      </div>
+      <div class="drawer-foot">
+        <button class="btn btn-ghost" data-close="assign-drawer">取消</button>
+        <button class="btn btn-primary" id="assign-save">保存角色</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认 -->
+  <div class="scrim" id="delete-modal" hidden>
+    <div class="modal is-sm" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="delete-title">删除账号</h2>
+          <p id="delete-sub"></p>
+        </div>
+        <button class="icon-btn" data-close="delete-modal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="note is-ember hide" id="delete-denied">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+          <span><strong>已拒绝（4032）。</strong>不能删除当前登录账号。换成其他账号，或用另一位管理员操作。</span>
+        </div>
+        <p class="muted hide" id="delete-body" style="font-size:12.5px;line-height:1.8;"></p>
+      </div>
+      <div class="modal-foot">
+        <span class="mono-sm">DELETE /users/{id}</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-close="delete-modal">取消</button>
+        <button class="btn btn-danger" id="delete-confirm">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const CG = window.CG;
+      let users = CG.USERS.map((u) => ({ ...u }));
+      let page = 1;
+      const pageSize = 5;
+      let filters = { q: '', role: '', status: '' };
+      let assignTarget = null;
+      let deleteTarget = null;
+
+      const canList = CG.hasPermission('user:list');
+
+      /* ---------- 列表 ---------- */
+      const roleSelect = document.getElementById('f-role');
+      CG.ROLES.forEach((r) => {
+        const o = document.createElement('option');
+        o.value = r.code; o.textContent = r.name;
+        roleSelect.appendChild(o);
+      });
+
+      function filtered() {
+        const q = filters.q.trim().toLowerCase();
+        return users.filter((u) => {
+          if (q && !(u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))) return false;
+          if (filters.role === 'none' && u.roles.length) return false;
+          if (filters.role && filters.role !== 'none' && !u.roles.includes(filters.role)) return false;
+          if (filters.status === 'active' && !u.active) return false;
+          if (filters.status === 'disabled' && u.active) return false;
+          return true;
+        });
+      }
+
+      function roleBadges(u) {
+        if (!u.roles.length) return '<span class="badge badge-muted">未绑定角色</span>';
+        return u.roles.map((c) => {
+          const r = CG.roleByCode(c);
+          const cls = c === 'admin' ? 'badge badge-dawn no-dot' : c === 'viewer' ? 'badge badge-mint no-dot' : 'badge no-dot';
+          return `<span class="${cls}">${CG.esc(r ? r.name : c)}</span>`;
+        }).join(' ');
+      }
+
+      function render() {
+        const id = CG.identity();
+        const list = filtered();
+        const total = list.length;
+        const pages = Math.max(1, Math.ceil(total / pageSize));
+        if (page > pages) page = pages;
+        const slice = list.slice((page - 1) * pageSize, page * pageSize);
+
+        document.getElementById('rows').innerHTML = slice.map((u) => `
+          <tr data-id="${u.id}">
+            <td>
+              <div class="user-cell">
+                <span class="avatar ${u.super ? 'is-dawn' : ''}">${CG.esc(u.initial)}</span>
+                <span>
+                  <span class="user-name">${CG.esc(u.name)}${u.id === id.userId ? ' <span class="badge badge-dawn no-dot" style="height:17px;font-size:10px;padding:0 5px;">你</span>' : ''}${u.super ? ' <span class="badge badge-muted no-dot" style="height:17px;font-size:10px;padding:0 5px;">超管</span>' : ''}</span>
+                  <span class="user-handle">@${CG.esc(u.username)}</span>
+                </span>
+              </div>
+            </td>
+            <td>${CG.esc(u.email)}</td>
+            <td>${roleBadges(u)}</td>
+            <td>${u.active ? '<span class="badge badge-mint">启用</span>' : '<span class="badge badge-muted">已禁用</span>'}</td>
+            <td><span class="mono-sm">${CG.esc(u.lastLogin)}</span></td>
+            <td class="col-actions">
+              <span class="row-actions">
+                <button class="btn btn-ghost btn-sm" data-act="assign" data-id="${u.id}">分配角色</button>
+                <button class="btn btn-ghost btn-sm" data-act="delete" data-id="${u.id}" aria-label="删除 ${CG.esc(u.name)}" title="删除账号">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+                </button>
+              </span>
+            </td>
+          </tr>`).join('');
+
+        const start = total ? (page - 1) * pageSize + 1 : 0;
+        const end = Math.min(page * pageSize, total);
+        document.getElementById('page-summary').textContent = `第 ${start}–${end} 条，共 ${total} 条`;
+        document.getElementById('result-meta').textContent = `共 ${total} 条`;
+        document.getElementById('page-nums').innerHTML = Array.from({ length: pages }, (_, i) =>
+          `<button class="page-btn" data-page="${i + 1}" ${i + 1 === page ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('');
+        document.getElementById('prev').disabled = page <= 1;
+        document.getElementById('next').disabled = page >= pages;
+      }
+
+      if (!canList) {
+        document.getElementById('list-panel').classList.add('hide');
+        document.getElementById('denied-panel').classList.remove('hide');
+        document.getElementById('btn-create').classList.add('hide');
+        document.querySelector('.page-sub').textContent = '账号列表未加载：当前身份缺少 user:list 权限。页面头部统计为上一次可见的快照。';
+      }
+
+      document.getElementById('q').addEventListener('input', (e) => { filters.q = e.target.value; page = 1; render(); });
+      roleSelect.addEventListener('change', (e) => { filters.role = e.target.value; page = 1; render(); });
+      document.getElementById('f-status').addEventListener('change', (e) => { filters.status = e.target.value; page = 1; render(); });
+      document.getElementById('page-nums').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-page]');
+        if (b) { page = Number(b.dataset.page); render(); }
+      });
+      document.getElementById('prev').addEventListener('click', () => { if (page > 1) { page -= 1; render(); } });
+      document.getElementById('next').addEventListener('click', () => { page += 1; render(); });
+
+      /* ---------- 角色选项 ---------- */
+      function roleOptionHtml(r, checked, locked, target) {
+        const id = `${target}-role-${r.id}`;
+        return `
+          <label class="role-option ${checked ? 'is-checked' : ''} ${locked ? 'is-locked' : ''}" for="${id}">
+            <span class="check ${locked ? 'is-disabled' : ''}">
+              <input type="checkbox" id="${id}" value="${r.code}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''}>
+              <span class="box">${CG.icon('check')}</span>
+            </span>
+            <span class="role-option-main">
+              <span class="role-option-title">${CG.esc(r.name)} <span class="mono-sm">${r.count} 条</span> ${r.builtin ? '<span class="badge badge-muted no-dot" style="height:16px;font-size:10px;padding:0 4px;">内置</span>' : ''}</span>
+              <span class="role-option-desc">${CG.esc(r.desc)}</span>
+            </span>
+            ${locked ? `<span class="lock-note">${CG.icon('lock')} 仅超管</span>` : ''}
+          </label>`;
+      }
+
+      function renderRoleChecks(hostId, selected, target) {
+        const host = document.getElementById(hostId);
+        const isSuper = CG.identity().superuser;
+        host.innerHTML = CG.ROLES.map((r) => {
+          const locked = r.code === 'admin' && !isSuper;
+          const checked = selected.includes(r.code);
+          return roleOptionHtml(r, checked, locked, target);
+        }).join('');
+        host.querySelectorAll('input[type=checkbox]').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            cb.closest('.role-option').classList.toggle('is-checked', cb.checked);
+          });
+        });
+      }
+
+      /* ---------- 新建 ---------- */
+      const createModal = 'create-modal';
+      renderRoleChecks('create-roles', [], 'create');
+
+      const assignHint = document.getElementById('create-assign-hint');
+      if (!CG.hasPermission('user:assign')) {
+        assignHint.textContent = '当前身份缺少 user:assign：若选择角色提交，服务端将返回 4035（委派越界）。';
+        assignHint.classList.add('is-error');
+      } else {
+        assignHint.textContent = '带角色创建需要同时具备 user:create 与 user:assign。';
+      }
+
+      document.getElementById('btn-create').addEventListener('click', () => {
+        if (!CG.hasPermission('user:create')) return CG.goDenied('user:create', 'users.html');
+        document.getElementById('create-error').classList.add('hide');
+        ['c-username', 'c-email', 'c-password'].forEach((i) => { document.getElementById(i).value = ''; });
+        renderRoleChecks('create-roles', [], 'create');
+        CG.openOverlay(createModal);
+      });
+
+      document.getElementById('create-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('c-username').value.trim();
+        const email = document.getElementById('c-email').value.trim();
+        const password = document.getElementById('c-password').value;
+        const selected = Array.from(document.querySelectorAll('#create-roles input:checked')).map((c) => c.value);
+        const errBox = document.getElementById('create-error');
+        const errText = document.getElementById('create-error-text');
+
+        if (!username || !email || !password) {
+          errText.textContent = '请填写用户名、邮箱与初始密码。';
+          errBox.classList.remove('hide');
+          return;
+        }
+        if (!CG.hasPermission('user:create')) {
+          location.href = '403.html?perm=user%3Acreate&from=users.html';
+          return;
+        }
+        if (selected.length && !CG.hasPermission('user:assign')) {
+          errText.innerHTML = '创建用户并分配角色需要 <code>user:assign</code> 权限（4035）。可取消勾选角色仅创建账号，或联系管理员补充权限。';
+          errBox.classList.remove('hide');
+          return;
+        }
+        const adminSel = selected.includes('admin');
+        if (adminSel && !CG.identity().superuser) {
+          errText.innerHTML = '内置 <code>admin</code> 角色仅超级管理员可分配（4035）。';
+          errBox.classList.remove('hide');
+          return;
+        }
+
+        const newId = Math.max(...users.map((u) => u.id)) + 1;
+        users.unshift({
+          id: newId, username, email, name: username, dept: '—',
+          roles: selected, super: false, active: true,
+          lastLogin: '从未登录', createdAt: '2026-12-02', initial: username.slice(0, 1).toUpperCase(),
+        });
+        CG.closeOverlay(createModal);
+        page = 1;
+        render();
+        CG.toast('success', '用户已创建', selected.length ? `已绑定角色：${CG.roleNames(selected).join('、')}` : '未选择角色，该账号当前无业务权限');
+      });
+
+      /* ---------- 分配角色 ---------- */
+      function openAssign(userId) {
+        if (!CG.hasPermission('user:assign')) return CG.goDenied('user:assign', 'users.html');
+        assignTarget = users.find((u) => u.id === userId);
+        if (!assignTarget) return;
+        document.getElementById('assign-sub').textContent = `${assignTarget.name} · @${assignTarget.username} · 整组替换角色集合`;
+        document.getElementById('assign-error').classList.add('hide');
+        renderRoleChecks('assign-roles', assignTarget.roles, 'assign');
+        CG.openOverlay('assign-drawer');
+      }
+
+      document.getElementById('assign-save').addEventListener('click', () => {
+        const selected = Array.from(document.querySelectorAll('#assign-roles input:checked')).map((c) => c.value);
+        const errBox = document.getElementById('assign-error');
+        const errText = document.getElementById('assign-error-text');
+        if (selected.includes('admin') && !CG.identity().superuser && !assignTarget.roles.includes('admin')) {
+          errText.innerHTML = '只有超级管理员可以分配内置 <code>admin</code> 角色（4035）。';
+          errBox.classList.remove('hide');
+          return;
+        }
+        if (assignTarget.roles.includes('admin') && !selected.includes('admin') && !CG.identity().superuser) {
+          errText.innerHTML = '撤销内置 <code>admin</code> 角色同样仅限超级管理员（4035）。';
+          errBox.classList.remove('hide');
+          return;
+        }
+        assignTarget.roles = selected;
+        CG.closeOverlay('assign-drawer');
+        render();
+        CG.toast('success', '角色已更新', selected.length ? `当前角色：${CG.roleNames(selected).join('、')}` : '已移除全部角色，该账号降为无业务权限');
+      });
+
+      /* ---------- 删除 ---------- */
+      function openDelete(userId) {
+        if (!CG.hasPermission('user:delete')) return CG.goDenied('user:delete', 'users.html');
+        deleteTarget = users.find((u) => u.id === userId);
+        if (!deleteTarget) return;
+        const self = deleteTarget.id === CG.identity().userId;
+        document.getElementById('delete-sub').textContent = `${deleteTarget.name} · @${deleteTarget.username}`;
+        document.getElementById('delete-body').classList.toggle('hide', self);
+        document.getElementById('delete-denied').classList.toggle('hide', !self);
+        document.getElementById('delete-confirm').classList.toggle('hide', self);
+        const cancelBtn = document.querySelector('#delete-modal .modal-foot [data-close]');
+        if (cancelBtn) cancelBtn.textContent = self ? '知道了' : '取消';
+        document.getElementById('delete-body').innerHTML = self ? '' :
+          `删除后该账号立即失效，关联的角色绑定一并清理。此操作不可撤销。`;
+        CG.openOverlay('delete-modal');
+      }
+
+      document.getElementById('delete-confirm').addEventListener('click', () => {
+        if (!deleteTarget) return;
+        users = users.filter((u) => u.id !== deleteTarget.id);
+        const name = deleteTarget.name;
+        CG.closeOverlay('delete-modal');
+        render();
+        CG.toast('success', '账号已删除', `${name} 已从用户列表移除`);
+      });
+
+      /* ---------- 事件委托 ---------- */
+      document.getElementById('rows').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (btn) {
+          e.stopPropagation();
+          if (btn.dataset.act === 'assign') openAssign(Number(btn.dataset.id));
+          if (btn.dataset.act === 'delete') openDelete(Number(btn.dataset.id));
+          return;
+        }
+        const tr = e.target.closest('tr[data-id]');
+        if (tr) openAssign(Number(tr.dataset.id));
+      });
+
+      render();
+
+      /* ---------- 截图 / 深链状态 ---------- */
+      const dialog = CG.query('dialog');
+      const drawer = CG.query('drawer');
+      if (dialog === 'create') { CG.openOverlay(createModal); }
+      if (dialog === 'delete') { openDelete(Number(CG.query('user') || 1)); }
+      if (drawer === 'assign') { openAssign(Number(CG.query('user') || 2)); }
+    });
+  </script>
+</body>
+</html>
