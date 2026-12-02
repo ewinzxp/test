@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.rbac.tsbuildinfo",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "src/lib/rbac.ts",
+    "src/lib/notify.ts",
+    "src/components/Toaster.tsx",
+    "src/components/rbac",
+    "src/services/types/rbac.ts",
+    "src/services/mock/data/rbac.ts",
+    "src/services/mock/rbac.ts",
+    "src/services/api/rbac.ts",
+    "src/services/api/client.ts",
+    "src/services/rbac.ts",
+    "src/pages/system/Users.tsx",
+    "src/pages/system/Roles.tsx",
+    "src/pages/system/Permissions.tsx"
+  ]
+}

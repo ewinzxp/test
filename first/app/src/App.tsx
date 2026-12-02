@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import DashboardLayout from './layouts/DashboardLayout'
 import AuthGuard from './components/AuthGuard'
+import Toaster from './components/Toaster'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
@@ -84,6 +85,7 @@ function App() {
           <Route path="*" element={<div className="p-6 text-center text-muted-foreground">页面开发中...</div>} />
         </Route>
       </Routes>
+      <Toaster />
     </BrowserRouter>
   )
 }

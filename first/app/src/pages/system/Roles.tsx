@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Search, Plus, Edit, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Edit, KeyRound, Lock, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,294 +13,633 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import Pagination from '@/components/Pagination'
-import { USE_MOCK } from '@/services/config'
-import { apiSystemService } from '@/services/api/system'
-import type { BackendRole, BackendPermission } from '@/services/api/system'
-import { mockSystemService } from '@/services/mock/system'
-import type { Role } from '@/services/types/system'
+import RbacModal from '@/components/rbac/RbacModal'
+import { ModuleBadge } from '@/components/rbac/RoleBadges'
+import { rbacService } from '@/services/rbac'
+import type { RbacPermission, RbacRole } from '@/services/types/rbac'
+import {
+  MODULE_LABELS,
+  PERMISSION_MODULES,
+  isBuiltinRole,
+  permissionModule,
+  type PermissionModule,
+} from '@/lib/rbac'
+import { notify } from '@/lib/notify'
 
 const PAGE_SIZE = 5
 
-interface RoleRow {
-  id: string | number
-  code: string
-  name: string
-  description: string | null
-  permissions: BackendPermission[]
-  userCount?: number
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '操作失败'
 }
 
-function toRow(r: BackendRole): RoleRow {
-  return { id: r.id, code: r.code, name: r.name, description: r.description, permissions: r.permissions }
-}
-function toRowMock(r: Role): RoleRow {
-  const mr = r as unknown as { name: string; displayName?: string; permissions: string[]; userCount?: number }
-  return {
-    id: r.id, code: mr.name, name: mr.displayName || mr.name,
-    description: r.description || null, permissions: [], userCount: mr.userCount,
-  }
-}
-
-// ---- 创建/编辑角色弹窗 ----
-function RoleFormDialog({ open, role, onClose, onSaved }: {
-  open: boolean; role?: RoleRow | null; onClose: () => void; onSaved: () => void
+// ---------- 创建 / 编辑角色 ----------
+function RoleFormDialog({
+  open,
+  role,
+  onClose,
+  onSaved,
+}: {
+  open: boolean
+  role: RbacRole | null
+  onClose: () => void
+  onSaved: () => void
 }) {
   const [form, setForm] = useState({ code: '', name: '', description: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (open) {
-      setForm({ code: role ? String(role.code) : '', name: role?.name || '', description: role?.description || '' })
-      setError('')
-    }
+    if (!open) return
+    setForm({
+      code: role?.code || '',
+      name: role?.name || '',
+      description: role?.description || '',
+    })
+    setError('')
   }, [open, role])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.code || !form.name) { setError('请填写角色编码和名称'); return }
-    setLoading(true); setError('')
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!form.code.trim() || !form.name.trim()) {
+      setError('请填写角色编码与名称')
+      return
+    }
+    setLoading(true)
+    setError('')
     try {
-      if (USE_MOCK) {
-        if (role) await mockSystemService.updateRole(String(role.id), { name: form.name, description: form.description } as Role)
-        else await mockSystemService.createRole({ name: form.code, displayName: form.name, description: form.description } as Role)
+      if (role) {
+        await rbacService.updateRole(role.id, {
+          name: form.name.trim(),
+          description: form.description.trim(),
+        })
+        notify('角色已更新', 'success')
       } else {
-        if (role) await apiSystemService.updateRole(role.id as number, { name: form.name, description: form.description || undefined })
-        else await apiSystemService.createRole({ code: form.code, name: form.name, description: form.description || undefined })
+        await rbacService.createRole({
+          code: form.code.trim(),
+          name: form.name.trim(),
+          description: form.description.trim() || undefined,
+        })
+        notify('角色已创建，请继续分配权限', 'success')
       }
-      onSaved(); onClose()
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '操作失败')
-    } finally { setLoading(false) }
+      onSaved()
+      onClose()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
   }
 
-  if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader><CardTitle>{role ? '编辑角色' : '创建角色'}</CardTitle></CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1">
-              <Label>角色编码</Label>
-              <Input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
-                placeholder="如: admin" disabled={loading || !!role} />
-            </div>
-            <div className="space-y-1">
-              <Label>角色名称</Label>
-              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="如: 管理员" disabled={loading} />
-            </div>
-            <div className="space-y-1">
-              <Label>描述</Label>
-              <Input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                placeholder="可选" disabled={loading} />
-            </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={onClose} disabled={loading}>取消</Button>
-              <Button type="submit" disabled={loading}>{loading ? '保存中...' : '保存'}</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <RbacModal
+      open={open}
+      title={role ? '编辑角色' : '创建角色'}
+      description={role ? '角色编码创建后不可修改。' : '新角色默认无权限，创建后可分配权限。'}
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+            取消
+          </Button>
+          <Button type="submit" form="role-form" disabled={loading}>
+            {loading ? '保存中...' : '保存'}
+          </Button>
+        </>
+      }
+    >
+      <form id="role-form" onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="role-code">角色编码</Label>
+          <Input
+            id="role-code"
+            value={form.code}
+            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
+            placeholder="如 knowledge_editor"
+            disabled={loading || Boolean(role)}
+          />
+          <p className="text-xs text-slate-500">
+            建议使用小写字母、数字与下划线；内置角色 admin / operator / viewer 的编码不可修改。
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="role-name">角色名称</Label>
+          <Input
+            id="role-name"
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            placeholder="如 知识库编辑"
+            disabled={loading}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="role-description">描述</Label>
+          <Input
+            id="role-description"
+            value={form.description}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+            placeholder="可选"
+            disabled={loading}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+      </form>
+    </RbacModal>
   )
 }
 
-// ---- 分配权限弹窗（仅真实后端） ----
-function AssignPermissionsDialog({ open, role, onClose, onSaved }: {
-  open: boolean; role: RoleRow | null; onClose: () => void; onSaved: () => void
+// ---------- 分配权限 ----------
+function AssignPermissionsDialog({
+  open,
+  role,
+  onClose,
+  onSaved,
+}: {
+  open: boolean
+  role: RbacRole | null
+  onClose: () => void
+  onSaved: () => void
 }) {
-  const [allPerms, setAllPerms] = useState<BackendPermission[]>([])
+  const [permissions, setPermissions] = useState<RbacPermission[]>([])
   const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [keyword, setKeyword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [fetching, setFetching] = useState(false)
+  const [error, setError] = useState('')
+
+  const locked = role?.code === 'admin'
 
   useEffect(() => {
     if (!open || !role) return
-    apiSystemService.getPermissions().then(setAllPerms)
-    setSelectedIds(role.permissions.map(p => p.id))
+    setKeyword('')
+    setError('')
+    setSelectedIds(role.permissions.map((p) => p.id))
+    setFetching(true)
+    rbacService
+      .getAllPermissions()
+      .then(setPermissions)
+      .catch((err) => setError(errorMessage(err)))
+      .finally(() => setFetching(false))
   }, [open, role])
 
-  const toggle = (id: number) =>
-    setSelectedIds(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])
+  const filtered = useMemo(() => {
+    const kw = keyword.trim().toLowerCase()
+    if (!kw) return permissions
+    return permissions.filter(
+      (p) => p.code.toLowerCase().includes(kw) || p.name.toLowerCase().includes(kw),
+    )
+  }, [permissions, keyword])
 
-  const handleSave = async () => {
-    if (!role) return
-    setLoading(true)
-    try { await apiSystemService.assignRolePermissions(role.id as number, selectedIds); onSaved(); onClose() }
-    finally { setLoading(false) }
+  const groups = useMemo(() => {
+    const map = new Map<string, RbacPermission[]>()
+    for (const permission of filtered) {
+      const module = permissionModule(permission.code)
+      const list = map.get(module) || []
+      list.push(permission)
+      map.set(module, list)
+    }
+    return PERMISSION_MODULES.filter((module) => map.has(module)).map((module) => ({
+      module,
+      items: map.get(module) || [],
+    }))
+  }, [filtered])
+
+  const toggle = (id: number) => {
+    if (locked) return
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    )
   }
 
-  if (!open) return null
+  const toggleModule = (module: PermissionModule) => {
+    if (locked) return
+    const ids = permissions
+      .filter((p) => permissionModule(p.code) === module)
+      .map((p) => p.id)
+    const allSelected = ids.every((id) => selectedIds.includes(id))
+    setSelectedIds((prev) =>
+      allSelected
+        ? prev.filter((id) => !ids.includes(id))
+        : [...new Set([...prev, ...ids])],
+    )
+  }
+
+  const handleSave = async () => {
+    if (!role || locked) return
+    setLoading(true)
+    setError('')
+    try {
+      await rbacService.assignRolePermissions(role.id, selectedIds)
+      notify('权限分配已生效', 'success')
+      onSaved()
+      onClose()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <Card className="w-full max-w-sm shadow-2xl">
-        <CardHeader><CardTitle>分配权限 — {role?.name}</CardTitle></CardHeader>
-        <CardContent>
-          <div className="space-y-2 max-h-72 overflow-y-auto mb-4">
-            {allPerms.length === 0 && <p className="text-sm text-muted-foreground">暂无权限数据</p>}
-            {allPerms.map(p => (
-              <label key={p.id} className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => toggle(p.id)} />
-                <span className="text-sm">{p.name}</span>
-                <span className="text-xs text-muted-foreground">({p.code})</span>
-              </label>
-            ))}
+    <RbacModal
+      open={open}
+      title={`分配权限${role ? ` — ${role.name}` : ''}`}
+      description={
+        locked
+          ? '内置 admin 角色固定拥有全部 65 条权限，不可增删。'
+          : '按模块勾选；权限变更在用户下一个请求即时生效。'
+      }
+      onClose={onClose}
+      widthClassName="max-w-3xl"
+      footer={
+        <>
+          <span className="mr-auto text-sm text-slate-500">
+            已选 {selectedIds.length} / {permissions.length || 65} 条
+          </span>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            取消
+          </Button>
+          <Button onClick={handleSave} disabled={loading || locked || fetching}>
+            {loading ? '保存中...' : '保存权限'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            aria-label="搜索权限"
+            placeholder="搜索权限编码或名称..."
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        {locked && (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <Lock className="mt-0.5 h-4 w-4" />
+            admin 角色权限集合已锁定（65 条全量），仅可修改名称与描述。
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose} disabled={loading}>取消</Button>
-            <Button onClick={handleSave} disabled={loading}>{loading ? '保存中...' : '保存'}</Button>
+        )}
+
+        {fetching ? (
+          <p className="py-8 text-center text-sm text-slate-400">权限加载中...</p>
+        ) : groups.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-400">没有匹配的权限</p>
+        ) : (
+          <div className="space-y-4">
+            {groups.map(({ module, items }) => {
+              const allSelected = items.every((p) => selectedIds.includes(p.id))
+              return (
+                <section key={module} className="rounded-xl border border-slate-200">
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2">
+                    <div className="flex items-center gap-2">
+                      <ModuleBadge
+                        module={module}
+                        label={MODULE_LABELS[module as PermissionModule]}
+                      />
+                      <span className="text-xs text-slate-500">
+                        {items.filter((p) => selectedIds.includes(p.id)).length}/{items.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleModule(module as PermissionModule)}
+                      disabled={locked}
+                      className="text-xs font-medium text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {allSelected ? '取消全选' : '全选本模块'}
+                    </button>
+                  </div>
+                  <div className="grid gap-1 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((permission) => (
+                      <label
+                        key={permission.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-slate-900"
+                          checked={selectedIds.includes(permission.id)}
+                          onChange={() => toggle(permission.id)}
+                          disabled={locked}
+                          aria-label={`选择权限 ${permission.code}`}
+                        />
+                        <span className="min-w-0">
+                          <code className="block truncate text-xs text-slate-700">
+                            {permission.code}
+                          </code>
+                          <span className="block truncate text-[11px] text-slate-400">
+                            {permission.name}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+      </div>
+    </RbacModal>
   )
 }
 
-// ---- 主页面 ----
+// ---------- 主页面 ----------
 export default function SystemRoles() {
-  const [roles, setRoles] = useState<RoleRow[]>([])
+  const [roles, setRoles] = useState<RbacRole[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
 
   const [formOpen, setFormOpen] = useState(false)
-  const [editRole, setEditRole] = useState<RoleRow | null>(null)
+  const [editRole, setEditRole] = useState<RbacRole | null>(null)
   const [assignOpen, setAssignOpen] = useState(false)
-  const [assignRole, setAssignRole] = useState<RoleRow | null>(null)
+  const [assignRole, setAssignRole] = useState<RbacRole | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<RoleRow | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<RbacRole | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
+    setLoadError('')
     try {
-      if (USE_MOCK) {
-        const res = await mockSystemService.getRolesPaged({ page, pageSize: PAGE_SIZE, keyword: search || undefined })
-        setRoles((res.data as Role[]).map(toRowMock))
-        setTotal(res.total)
-      } else {
-        const res = await apiSystemService.searchRoles({ page, page_size: PAGE_SIZE, keyword: search || undefined })
-        setRoles(res.items.map(toRow))
-        setTotal(res.total)
-      }
-    } catch (err) { console.error(err) }
-    finally { setLoading(false) }
+      const res = await rbacService.listRoles({
+        page,
+        page_size: PAGE_SIZE,
+        keyword: search || undefined,
+      })
+      setRoles(res.items)
+      setTotal(res.total)
+    } catch (err) {
+      setLoadError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
   }, [page, search])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    void load()
+  }, [load])
 
-  const handleSearch = (v: string) => { setSearch(v); setPage(1) }
+  const handleSearch = (value: string) => {
+    setSearch(value)
+    setPage(1)
+  }
 
   const handleDelete = async () => {
     if (!deleteTarget) return
+    setDeleting(true)
     try {
-      if (USE_MOCK) await mockSystemService.deleteRole(String(deleteTarget.id))
-      else await apiSystemService.deleteRole(deleteTarget.id as number)
-      load()
-    } catch (err) { console.error(err) }
-    finally { setDeleteOpen(false); setDeleteTarget(null) }
+      await rbacService.deleteRole(deleteTarget.id)
+      notify('角色已删除', 'success')
+      await load()
+    } catch (err) {
+      notify(errorMessage(err), 'error')
+    } finally {
+      setDeleting(false)
+      setDeleteOpen(false)
+      setDeleteTarget(null)
+    }
   }
 
-  return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">角色管理</h1>
-          <p className="text-muted-foreground mt-1">管理系统角色和权限分配</p>
-        </div>
-        <Button onClick={() => { setEditRole(null); setFormOpen(true) }}>
-          <Plus className="h-4 w-4 mr-2" />创建角色
-        </Button>
-      </div>
+  const builtinCount = roles.filter((r) => isBuiltinRole(r.code)).length
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">角色总数</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{total}</div></CardContent>
+  return (
+    <div className="space-y-6 p-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">角色管理</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            内置 admin / operator / viewer 不可删除；admin 权限集合固定为 65 条全量。
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            刷新
+          </Button>
+          <Button
+            onClick={() => {
+              setEditRole(null)
+              setFormOpen(true)
+            }}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            创建角色
+          </Button>
+        </div>
+      </header>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="border-slate-200/70 shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">角色总数</CardTitle>
+          </CardHeader>
+          <CardContent><div className="text-2xl font-semibold">{total}</div></CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">当前页权限总数</CardTitle></CardHeader>
+        <Card className="border-slate-200/70 shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">当前页内置角色</CardTitle>
+          </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{roles.reduce((s, r) => s + r.permissions.length, 0)}</div>
+            <div className="flex items-center gap-2 text-2xl font-semibold text-amber-600">
+              <ShieldCheck className="h-5 w-5" /> {builtinCount}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-200/70 shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">当前页权限关联</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold">
+              {roles.reduce((sum, role) => sum + role.permissions.length, 0)}
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card className="border-slate-200/70 shadow-sm">
         <CardHeader>
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="搜索角色名称、编码..." value={search}
-              onChange={e => handleSearch(e.target.value)} className="pl-9" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              aria-label="搜索角色"
+              placeholder="搜索角色名称、编码..."
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="pl-9"
+            />
           </div>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">ID</TableHead>
                 <TableHead className="w-32">编码</TableHead>
                 <TableHead>名称</TableHead>
                 <TableHead>描述</TableHead>
+                <TableHead className="w-24">类型</TableHead>
                 <TableHead className="w-20">权限数</TableHead>
-                <TableHead className="w-36">操作</TableHead>
+                <TableHead className="w-44">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">加载中...</TableCell></TableRow>
-              ) : roles.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">暂无数据</TableCell></TableRow>
-              ) : roles.map(r => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-muted-foreground text-sm">{r.id}</TableCell>
-                  <TableCell><Badge variant="outline">{r.code}</Badge></TableCell>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{r.description || '-'}</TableCell>
-                  <TableCell>{r.permissions.length}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="sm" title="编辑"
-                        onClick={() => { setEditRole(r); setFormOpen(true) }}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      {!USE_MOCK && (
-                        <Button variant="ghost" size="sm" title="分配权限"
-                          onClick={() => { setAssignRole(r); setAssignOpen(true) }}>
-                          分配权限
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" title="删除"
-                        onClick={() => { setDeleteTarget(r); setDeleteOpen(true) }}>
-                        <Trash2 className="h-4 w-4 text-red-500" />
-                      </Button>
-                    </div>
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center text-sm text-slate-400">
+                    加载中...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : loadError ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center">
+                    <p className="text-sm text-red-600">{loadError}</p>
+                    <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>
+                      重试
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ) : roles.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center text-sm text-slate-400">
+                    暂无角色。
+                  </TableCell>
+                </TableRow>
+              ) : (
+                roles.map((role) => {
+                  const builtin = isBuiltinRole(role.code)
+                  const adminLocked = role.code === 'admin'
+                  return (
+                    <TableRow key={role.id} data-testid={`role-row-${role.code}`}>
+                      <TableCell>
+                        <Badge variant="outline" className="font-mono text-xs">{role.code}</Badge>
+                      </TableCell>
+                      <TableCell className="font-medium text-slate-800">{role.name}</TableCell>
+                      <TableCell className="text-sm text-slate-500">
+                        {role.description || '-'}
+                      </TableCell>
+                      <TableCell>
+                        {builtin ? (
+                          <Badge variant="secondary" className="bg-amber-100 text-amber-800">
+                            内置
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">自定义</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center gap-1 text-sm">
+                          <KeyRound className="h-3.5 w-3.5 text-slate-400" />
+                          {role.permissions.length}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="编辑"
+                            aria-label={`编辑角色 ${role.name}`}
+                            onClick={() => {
+                              setEditRole(role)
+                              setFormOpen(true)
+                            }}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title={adminLocked ? 'admin 权限集合固定，不可修改' : '分配权限'}
+                            aria-label={`为角色 ${role.name} 分配权限`}
+                            disabled={adminLocked}
+                            onClick={() => {
+                              setAssignRole(role)
+                              setAssignOpen(true)
+                            }}
+                          >
+                            {adminLocked ? (
+                              <Lock className="h-4 w-4 text-slate-400" />
+                            ) : (
+                              <KeyRound className="h-4 w-4 text-slate-600" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title={builtin ? '内置角色不可删除' : '删除角色'}
+                            aria-label={`删除角色 ${role.name}`}
+                            disabled={builtin}
+                            onClick={() => {
+                              setDeleteTarget(role)
+                              setDeleteOpen(true)
+                            }}
+                          >
+                            <Trash2
+                              className={`h-4 w-4 ${builtin ? 'text-slate-300' : 'text-red-500'}`}
+                            />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
             </TableBody>
           </Table>
           <Pagination page={page} total={total} pageSize={PAGE_SIZE} onChange={setPage} />
         </CardContent>
       </Card>
 
-      <RoleFormDialog open={formOpen} role={editRole} onClose={() => setFormOpen(false)} onSaved={load} />
-      <AssignPermissionsDialog open={assignOpen} role={assignRole}
-        onClose={() => setAssignOpen(false)} onSaved={load} />
+      <RoleFormDialog
+        open={formOpen}
+        role={editRole}
+        onClose={() => setFormOpen(false)}
+        onSaved={load}
+      />
+      <AssignPermissionsDialog
+        open={assignOpen}
+        role={assignRole}
+        onClose={() => setAssignOpen(false)}
+        onSaved={load}
+      />
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogTitle>确认删除角色</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除角色「{deleteTarget?.name}」吗？此操作无法撤销。
+              确定删除「{deleteTarget?.name}」吗？该角色将从所有用户身上移除，此操作不可撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white hover:bg-red-700">删除</AlertDialogAction>
+            <AlertDialogCancel disabled={deleting}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault()
+                void handleDelete()
+              }}
+              disabled={deleting}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleting ? '删除中...' : '删除'}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
