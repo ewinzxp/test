@@ -1,10 +1,6 @@
-# 项目记忆
+# 仓库指南
 
-> 本文件与 `AGENTS.md` 保持同步，是 Claude Code 自动加载的核心项目记忆。
-
-## 仓库指南
-
-### 项目结构与模块组织
+## 项目结构与模块组织
 
 **后端 (FastAPI + Python 3.13)** 位于 `src/`：
 - `core/` — 共享基础设施：配置 (pydantic-settings)、依赖注入 (`deps.py`：`get_db`、`get_current_user`、`PageParams`)、异常、日志、基类 (Model、Repository、Schema)
@@ -17,7 +13,7 @@
 
 **引导脚本** (根目录)：`start.bat` 一键启动、`bootstrap_db.py` 建库/迁移/损坏时备份重建、`init_data.py` 演示数据 (幂等)。演示账号 `admin` / `123456`。`start.bat` 必须保持 **GBK 编码 + CRLF 换行**，否则 CMD 解析错乱。
 
-### 构建、测试与开发命令
+## 构建、测试与开发命令
 
 | 任务 | 命令 |
 |------|------|
@@ -32,7 +28,7 @@
 | 应用数据库迁移 | `alembic upgrade head`（`env.py` 复用 `settings.DATABASE_URL`） |
 | 启动可选基础设施 | `docker compose -f docker/docker-compose.yaml up -d` |
 
-### 代码风格与命名约定
+## 代码风格与命名约定
 
 **后端 (Python)**：
 - 遵循 PEP 8 / PEP 257，必须使用类型提示 (Pydantic v2、SQLAlchemy 2.0 类型化)
@@ -43,21 +39,21 @@
 - TypeScript 严格模式 (`tsconfig.app.json`)：`strict`、`noUnusedLocals`、`noUnusedParameters` 均为 true
 - 组件 PascalCase、单文件一组件；服务文件导出单例；API 类型镜像后端 Pydantic Schema
 
-### 测试指南
+## 测试指南
 
 - 后端：pytest + pytest-asyncio，测试在 `test/`；异步测试需 `@pytest.mark.asyncio` 装饰器（无全局 pytest 配置文件）
 - 前端：暂未配置测试运行器 (Vitest/Jest 尚未引入)
 
-### 提交与 PR 规范
+## 提交与 PR 规范
 
 提交为单行中文摘要（如 "知识库文件上传完成"、"rbac 模块基础功能完成"）。分支命名 `Feat_xxx`；PR 流程：Fork → 功能分支 → 提交 → 创建 PR。
 
-### 环境与配置
+## 环境与配置
 
 - 复制 `.env.example` → `.env`；设置经 `BaseSettings` 加载，`core/config.py:get_settings()` 为 `lru_cache` 单例
 - 前端：`app/.env.local` 当前设 `VITE_API_BASE=http://localhost:8080/api/v1`、`VITE_USE_MOCK=false`（代码默认值为 `/api`，且 USE_MOCK 仅在显式为 `'false'` 时关闭）
 
-### 关键模式
+## 关键模式
 
 - **Repository 模式**：`BaseRepository[T]` 提供 CRUD + `get_page(offset, limit, keyword, search_fields)`
 - **Service 模式**：Repository 之上的薄层，负责 ORM → Pydantic Schema 转换
@@ -65,26 +61,28 @@
 - **认证**：JWT 置于 `Authorization: Bearer <token>`，在 `deps.py:get_current_user()` 验证
 - **分页**：`PageParams` → `PageResult<T>` (items、total、page、page_size)
 
-## Claude Code 配置
+## 个人工作习惯（必须遵守）
 
-- 配置模板：`settings.example.json`，本地生效需 `cp settings.example.json settings.json`
-- `settings.example.json` 定义了：
-  - `permissions.deny`：拒绝危险操作、读取 `.venv/` `.idea/`
-  - `permissions.allow`：允许运行项目解释器、包管理器、git 只读命令
-  - `env`：项目所需环境变量（如 PYTHONPATH、NODE_PATH）
-- 本地覆盖：编辑 `settings.json`，已在 `.gitignore` 忽略
+### 1. 文档生成后必须复核（Review）
 
-## 记忆层级
+任何文档（PRD、设计稿、实施计划书、README、接口文档、以及 `CLAUDE.md` / `AGENTS.md` 本身）生成或修改后，必须按顺序完成两步复核，缺一不可：
 
-| 优先级 | 文件 | 用途 |
-|--------|------|------|
-| 1 (最高) | `CLAUDE.md` (根目录) | 项目核心记忆，Claude Code 自动加载 |
-| 2 | `.claude/CLAUDE.md` | 扩展记忆 |
-| 3 | `~/.claude/CLAUDE.md` | 用户级记忆 |
-| 4 | 企业级记忆 | 组织级配置 |
+1. **AI 自动复核**（由 Claude 自行完成）：
+   - 事实核验：路径、命令、字段名、接口签名、配置项是否与当前代码一致
+   - 结构核验：章节是否齐全、前后是否矛盾、有无遗漏或重复
+   - 可执行性核验：文档中的命令/步骤能否直接执行
+   - 发现问题直接修正，并在交付时列出「已修正点」
+2. **用户人工复核**：
+   - AI 复核通过后，将文档正文 + 「AI 复核摘要 / 待确认点」一并交给用户审阅
+   - 用户确认前，文档状态为「待审」，不得宣称已完成或直接作为后续开发依据
 
-## 相关文件
+### 2. 会话结束必须提交并推送
 
-- `README.md`：项目说明
-- `AGENTS.md`：仓库指南（与本文件同步维护，改动需两边一致）
-- `settings.example.json`：Claude Code 配置模板
+每次会话结束时，本项目产生的所有产物（代码、文档、脚本、配置模板）必须：
+
+1. 提交到本地 git 仓库：`git add` 后以单行中文摘要提交（遵循「提交与 PR 规范」）
+2. 推送到远程仓库：`git push github <当前分支>`
+   - 远程名：`github`
+   - 地址：`https://github.com/ewinzxp/test.git`
+3. 推送前先执行 `git status` 检查，确认无误删、误搬移整个目录结构的情况
+4. **禁止提交**：`.env`、`settings.json`、`*.db`、`node_modules/`、`.venv/`、密钥类文件

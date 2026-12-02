@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>辰光 Agent - 知识库管理</title>
+<title>辰光 Agent - 模型管理</title>
 <style>
 /* Layout Design Spec Based System */
 :root {
@@ -259,11 +259,6 @@ button { cursor: pointer; border: none; background: none; font: inherit; }
   font-weight: 700;
 }
 
-.stat .trend {
-  font-size: 12px;
-  color: var(--success);
-}
-
 /* Tables */
 .table-card {
   background: var(--card);
@@ -305,6 +300,41 @@ button { cursor: pointer; border: none; background: none; font: inherit; }
   border-color: var(--accent);
 }
 
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: white;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: #1D4ED8;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.btn-outline:hover {
+  background: #F8FAFC;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -332,11 +362,11 @@ td {
   vertical-align: top;
 }
 
-body tr:hover {
+tbody tr:hover {
   background: #F8FAFC;
 }
 
-body tr td:first-child {
+tbody tr td:first-child {
   font-weight: 500;
 }
 
@@ -366,6 +396,12 @@ body tr td:first-child {
 .badge.danger-bg {
   background: #FEE2E2;
   color: #991B1B;
+}
+
+.badge.outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .actions button {
@@ -400,10 +436,6 @@ body tr td:first-child {
   padding: 16px 20px;
   color: var(--text-muted);
   font-size: 13px;
-}
-
-.pagination .left span {
-  margin-right: 8px;
 }
 
 .pagination .right {
@@ -485,58 +517,31 @@ body tr td:first-child {
 
     <nav class="sidebar-nav">
       <div class="group-title">工作台</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M4 4h16v2H4zM4 8h16v2H4zM4 12h10v2H4zM4 16h10v2H4zM4 20h16v2H4z"/></svg>
-        <span>工作台</span>
-      </a>
+      <a href="v1_dashboard.html"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4h16v2H4zM4 8h16v2H4zM4 12h10v2H4zM4 16h10v2H4zM4 20h16v2H4z"/></svg><span>工作台</a>
 
       <div class="group-title">Agent 管理</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C9.24 2 7 4.24 7 7c0 2.24 1.41 4.14 3.28 4.78.27.09.42.34.42.62 0 .35-.27.64-.62.72C8.06 13.93 6 12.18 6 10 6 7.24 8.24 5 11 5c.55 0 1.08.12 1.57.33.26-.23.56-.41.89-.51C12.46 5.09 11.76 5 11 5 8.79 5 6 7.79 6 11c0 3.21 2.79 6 6 6s6-2.79 6-6c0-.76-.17-1.49-.45-2.16.34-.26.62-.58.82-.95C19.57 7.14 20 6.1 20 5c0-2.76-2.24-5-5-5-.76 0-1.49.17-2.16.45z"/></svg>
-        <span>Agent 管理</span>
-      </a>
+      <a href="v2_agents.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2C9.24 2 7 4.24 7 7c0 2.24 1.41 4.14 3.28 4.78.27.09.42.34.42.62 0 .35-.27.64-.62.72C8.06 13.93 6 12.18 6 10 6 7.24 8.24 5 11 5c.55 0 1.08.12 1.57.33.26-.23.56-.41.89-.51C12.46 5.09 11.76 5 11 5 8.79 5 6 7.79 6 11c0 3.21 2.79 6 6 6s6-2.79 6-6c0-.76-.17-1.49-.45-2.16.34-.26.62-.58.82-.95C19.57 7.14 20 6.1 20 5c0-2.76-2.24-5-5-5-.76 0-1.49.17-2.16.45z"/></svg><span>Agent 管理</a>
 
       <div class="group-title">模型管理</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 3.3-2.2 6.1-5.4 7l-1.6.3c-.3.1-.6.1-.9 0l-1.6-.3C5.2 18.1 3 15.3 3 12V6l7-4z"/></svg>
-        <span>模型管理</span>
-      </a>
+      <a href="v3_models.html" class="active"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 3.3-2.2 6.1-5.4 7l-1.6.3c-.3.1-.6.1-.9 0l-1.6-.3C5.2 18.1 3 15.3 3 12V6l7-4z"/></svg><span>模型管理</a>
 
       <div class="group-title">Prompt 管理</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M3 5c0-.55.45-1 1-1h12.17l2.83 2.83c.18.18.25.43.17.66a.5.5 0 01-.64.3A1.97 1.97 0 0015 7H4V5h1zm0 4v12c0 .55.45 1 1 1h12c.55 0 1-.45 1-1V9H4z"/></svg>
-        <span>Prompt 管理</span>
-      </a>
+      <a href="v4_prompts.html"><svg class="icon" viewBox="0 0 24 24"><path d="M3 5c0-.55.45-1 1-1h12.17l2.83 2.83c.18.18.25.43.17.66a.5.5 0 01-.64.3A1.97 1.97 0 0015 7H4V5h1zm0 4v12c0 .55.45 1 1 1h12c.55 0 1-.45 1-1V9H4z"/></svg><span>Prompt 管理</a>
 
       <div class="group-title">知识库</div>
-      <a href="#" class="active">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M4 6c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V6zm10 0h4v12h-4V6zM4 8h4v12H6c-1.1 0-2-.9-2-2V8zm2 0v12"/></svg>
-        <span>知识库管理</span>
-      </a>
+      <a href="v5_kb.html"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V6zm10 0h4v12h-4V6zM4 8h4v12H6c-1.1 0-2-.9-2-2V8zm2 0v12"/></svg><span>知识库管理</a>
 
       <div class="group-title">工具管理</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.57-.99.57-1.65 0-1.05-.95-1.95-2.08-1.95-.63 0-1.23.28-1.57.75 -.35-.02-.7-.03-1.05-.03-3.45 0-6.25 2.8-6.25 6.25 0 1.51.5 2.94 1.37 4.05-.58 1.23-1.32 2.36-2.18 3.35-.28-.18-.6-.3-.95-.3-.81 0-1.45.64-1.45 1.44 0 .27.08.51.21.71l.03.05c.13.25.3.48.53.66v2.35c0 .55.45 1 1 1 1.11 0 2-.89 2-2v-3.02c0-1.76 1.42-3.18 3.17-3.18.31 0 .61.04.9.11-.19-1.01-.28-2.05-.28-3.11 0-4.97 4.03-9 9-9s9 4.03 9 9-4.03 9-9 9c-1.07 0-2.09-.1-3.06-.28v2.67c0 .28.22.5.5.5.16 0 .3-.15.3-.32l.12-.35v-2.65c-.62-.43-1.15-.97-1.52-1.6 1.05-.55 2.19-.87 3.42-.87 3.86 0 7-3.14 7-7v-1.52c0-.34.23-.6.5-.6h2.65c.87 0 1.59-.73 1.59-1.65 0-.41-.14-.79-.36-1.1z"/></svg>
-        <span>工具管理</span>
-      </a>
+      <a href="v6_tools.html"><svg class="icon" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.57-.99.57-1.65 0-1.05-.95-1.95-2.08-1.95-.63 0-1.23.28-1.57.75 -.35-.02-.7-.03-1.05-.03-3.45 0-6.25 2.8-6.25 6.25 0 1.51.5 2.94 1.37 4.05-.58 1.23-1.32 2.36-2.18 3.35-.28-.18-.6-.3-.95-.3-.81 0-1.45.64-1.45 1.44 0 .27.08.51.21.71l.03.05c.13.25.3.48.53.66v2.35c0 .55.45 1 1 1 1.11 0 2-.89 2-2v-3.02c0-1.76 1.42-3.18 3.17-3.18.31 0 .61.04.9.11-.19-1.01-.28-2.05-.28-3.11 0-4.97 4.03-9 9-9s9 4.03 9 9-4.03 9-9 9c-1.07 0-2.09-.1-3.06-.28v2.67c0 .28.22.5.5.5.16 0 .3-.15.3-.32l.12-.35v-2.65c-.62-.43-1.15-.97-1.52-1.6 1.05-.55 2.19-.87 3.42-.87 3.86 0 7-3.14 7-7v-1.52c0-.34.23-.6.5-.6h2.65c.87 0 1.59-.73 1.59-1.65 0-.41-.14-.79-.36-1.1z"/></svg><span>工具管理</a>
 
       <div class="group-title">对话日志</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H4V6h16v14zm-2-3H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V8h12v2z"/></svg>
-        <span>对话日志</span>
-      </a>
+      <a href="v7_conversations.html"><svg class="icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H4V6h16v14zm-2-3H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V8h12v2z"/></svg><span>对话日志</a>
 
       <div class="group-title">数据统计</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M3 3h2v2H3zm0 4h2v6H3zm0 8h2v6H3zm4-10h2v10H7zm4-6h2v16h-2zm4 2h2v14h-2zm4 2h2v10h-2z"/></svg>
-        <span>数据统计</span>
-      </a>
+      <a href="v8_analytics.html"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h2v2H3zm0 4h2v6H3zm0 8h2v6H3zm4-10h2v10H7zm4-6h2v16h-2zm4 2h2v14h-2zm4 2h2v10h-2z"/></svg><span>数据统计</a>
 
       <div class="group-title">系统管理</div>
-      <a href="#">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0-2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M19.59 7.05L18.17 5.64c.12-.45.12-.79.12-1.16 0-.19-.01-.37-.04-.56l1.47 1.47c.15 1.08-.29 1.95-.91 2.57z"/></svg>
-        <span>系统管理</span>
-      </a>
+      <a href="v9_system.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0-2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M19.59 7.05L18.17 5.64c.12-.45.12-.79.12-1.16 0-.19-.01-.37-.04-.56l1.47 1.47c.15 1.08-.29 1.95-.91 2.57z"/></svg><span>系统管理</a>
     </nav>
 
     <div class="sidebar-user">
@@ -550,75 +555,71 @@ body tr td:first-child {
 
   <!-- Main Content -->
   <section class="main">
-    <!-- Header/breadcrumb -->
     <header class="header">
       <nav class="path" aria-label="breadcrumb">
-        <a href="#">首页</a>
-        <a href="#">知识库</a>
-        <a href="#" class="last">知识库管理</a>
+        <a href="v1_dashboard.html">首页</a>
+        <a href="#">模型管理</a>
       </nav>
     </header>
 
     <main class="content">
       <div class="page">
-        <h1>知识库管理</h1>
-        <p class="subtitle">管理RAG知识库、文档和向量索引</p>
+        <h1>模型管理</h1>
+        <p class="subtitle">管理和配置AI模型</p>
 
         <!-- Stats Cards -->
         <div class="stats">
           <div class="stat">
-            <div class="label">知识库总数</div>
-            <div class="value" id="stat-total">8</div>
-            <div class="trend">全部知识库</div>
+            <div class="label">模型总数</div>
+            <div class="value">8</div>
           </div>
           <div class="stat">
-            <div class="label">文档总数</div>
-            <div class="value" id="stat-docs">3,456</div>
-            <div class="trend">累计文档数</div>
+            <div class="label">可用模型</div>
+            <div class="value" style="color:var(--success)">6</div>
           </div>
           <div class="stat">
-            <div class="label">向量总数</div>
-            <div class="value" id="stat-vectors">156K</div>
-            <div class="trend">索引总量</div>
+            <div class="label">总调用量(7天)</div>
+            <div class="value">45.2K</div>
           </div>
           <div class="stat">
-            <div class="label">存储空间</div>
-            <div class="value" id="stat-storage">12.3 GB</div>
-            <div class="trend">总占用</div>
+            <div class="label">本月费用</div>
+            <div class="value">¥8,234</div>
           </div>
         </div>
 
-        <!-- Knowledge Base Table -->
+        <!-- Model Table -->
         <div class="table-card">
-          <h2>知识库列表</h2>
           <div class="toolbar">
             <div class="left">
-              <input type="text" id="search" placeholder="搜索知识库名称...">
+              <input type="text" id="search" placeholder="搜索模型名称...">
+              <button class="btn-outline">供应商管理</button>
             </div>
-            <button style="background:var(--accent);color:white;padding:8px 16px;border-radius:var(--radius-md);font-size:14px;">+ 创建知识库</button>
+            <button class="btn-primary" onclick="alert('添加模型弹窗')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              添加模型
+            </button>
           </div>
-          <table id="kb-table">
+          <table id="model-table">
             <thead>
               <tr>
                 <th>名称</th>
-                <th>描述</th>
-                <th>Embedding模型</th>
-                <th>文档数</th>
-                <th>向量数</th>
-                <th>存储大小</th>
+                <th>Model ID</th>
+                <th>供应商</th>
+                <th>能力</th>
+                <th>上下文长度</th>
+                <th>价格(输入/输出)</th>
                 <th>状态</th>
-                <th>最后更新</th>
                 <th>操作</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
           <div class="pagination">
-            <div class="left"><span>共 <strong id="total-count">0</strong> 条</span></div>
+            <div><span>共 <strong id="total-count">0</strong> 条</span></div>
             <div class="right">
               <span id="page-info">1 / 1</span>
-              <button id="prev" disabled>&lt;</button>
-              <button id="next" disabled>&gt;</button>
+              <button id="prev-btn" disabled>&lt;</button>
+              <button id="next-btn" disabled>&gt;</button>
             </div>
           </div>
         </div>
@@ -628,85 +629,64 @@ body tr td:first-child {
 </div>
 
 <script>
-const knowledgeBases = [
-  {name:'产品知识库',description:'公司产品信息和特性文档',embedding:'text-embedding-3-small',docs:1247,vectors:45678,storage:'2.3 GB',status:'ready',updated:'2026-02-07',agents:5},
-  {name:'客服FAQ',description:'常见问题和标准答案库',embedding:'text-embedding-3-small',docs:856,vectors:12340,storage:'156 MB',status:'ready',updated:'2026-02-06',agents:3},
-  {name:'技术文档',description:'系统架构和技术规范文档',embedding:'text-embedding-3-large',docs:634,vectors:28901,storage:'1.8 GB',status:'indexing',updated:'2026-02-07',agents:2},
-  {name:'营销素材',description:'营销文案和素材库',embedding:'text-embedding-3-small',docs:423,vectors:19234,storage:'5.6 GB',status:'ready',updated:'2026-02-05',agents:4},
-  {name:'法律条款',description:'合同条款和法律文档',embedding:'text-embedding-3-small',docs:234,vectors:8765,storage:'89 MB',status:'error',updated:'2026-02-04',agents:1},
-  {name:'培训资料',description:'员工培训和学习资料',embedding:'text-embedding-3-small',docs:567,vectors:23456,storage:'1.2 GB',status:'ready',updated:'2026-02-03',agents:2},
-  {name:'行业报告',description:'行业分析和市场研究报告',embedding:'text-embedding-3-large',docs:189,vectors:7890,storage:'456 MB',status:'ready',updated:'2026-02-01',agents:1},
-  {name:'API文档',description:'API接口文档和示例代码',embedding:'text-embedding-3-small',docs:0,vectors:0,storage:'0 MB',status:'empty',updated:'2026-01-28',agents:0}
+const PAGE_SIZE = 5;
+let current = 1, filtered = [];
+
+const models = [
+  {name:'GPT-4o', id:'gpt-4o', provider:'OpenAI', caps:['chat','vision','function_calling'], context:128000, inputPrice:'$2.50', outputPrice:'$10.00', status:'available'},
+  {name:'GPT-4o-mini', id:'gpt-4o-mini', provider:'OpenAI', caps:['chat','vision'], context:128000, inputPrice:'$0.15', outputPrice:'$0.60', status:'available'},
+  {name:'GPT-3.5-turbo', id:'gpt-3.5-turbo', provider:'OpenAI', caps:['chat'], context:16385, inputPrice:'$0.50', outputPrice:'$1.50', status:'available'},
+  {name:'Claude-3.5-Sonnet', id:'claude-3-5-sonnet', provider:'Anthropic', caps:['chat','vision','function_calling','long_context'], context:200000, inputPrice:'$3.00', outputPrice:'$15.00', status:'available'},
+  {name:'Claude-3-Haiku', id:'claude-3-haiku', provider:'Anthropic', caps:['chat','vision'], context:200000, inputPrice:'$0.25', outputPrice:'$1.25', status:'available'},
+  {name:'Qwen-72B-Chat', id:'qwen-72b-chat', provider:'阿里云', caps:['chat','function_calling'], context:32768, inputPrice:'¥20', outputPrice:'¥20', status:'available'},
+  {name:'Qwen-14B-Chat', id:'qwen-14b-chat', provider:'阿里云', caps:['chat'], context:32768, inputPrice:'¥8', outputPrice:'¥8', status:'available'},
+  {name:'Llama-3-70B', id:'llama-3-70b', provider:'本地部署', caps:['chat','function_calling'], context:8192, inputPrice:'免费', outputPrice:'免费', status:'available'},
 ];
 
-const statusMap = {
-  ready: ['就绪', 'success-bg'],
-  indexing: ['索引中', 'warning-bg'],
-  error: ['错误', 'danger-bg'],
-  empty: ['空', 'default-bg']
-};
-
-const PAGE_SIZE = 5;
-let current = 1;
-let filtered = [...knowledgeBases];
-
-function formatNumber(num) { return num.toLocaleString(); }
-
-function statusBadge(status) {
-  const [label, cls] = statusMap[status] || ['未知', 'default-bg'];
+function statusBadge(s) {
+  const map = {
+    available: ['可用', 'success-bg'],
+    unavailable: ['不可用', 'default-bg'],
+    rate_limited: ['限流中', 'danger-bg']
+  };
+  const [label, cls] = map[s] || ['草稿', 'warning-bg'];
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
-function renderTable() {
-  const tbody = document.querySelector('#kb-table tbody');
+function render() {
+  const tbody = document.querySelector('#model-table tbody');
+  const term = document.getElementById('search').value.toLowerCase();
+  filtered = models.filter(m => m.name.toLowerCase().includes(term) || m.provider.includes(term));
+  current = Math.min(current, Math.ceil(filtered.length / PAGE_SIZE) || 1);
   const start = (current - 1) * PAGE_SIZE;
-  const end = start + PAGE_SIZE;
-  const page = filtered.slice(start, end);
+  const page = filtered.slice(start, start + PAGE_SIZE);
   document.getElementById('total-count').textContent = filtered.length;
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
   document.getElementById('page-info').textContent = `${current} / ${totalPages}`;
-  document.getElementById('prev').disabled = current <= 1;
-  document.getElementById('next').disabled = current >= totalPages;
-
-  tbody.innerHTML = page.map(kb => `<tr>
-    <td><strong>${kb.name}</strong></td>
-    <td style="color:var(--text-muted)">${kb.description}</td>
-    <td><span class="badge default-bg">${kb.embedding}</span></td>
-    <td>${formatNumber(kb.docs)}</td>
-    <td>${formatNumber(kb.vectors)}</td>
-    <td>${kb.storage}</td>
-    <td>${statusBadge(kb.status)}</td>
-    <td>${kb.updated}</td>
+  document.getElementById('prev-btn').disabled = current <= 1;
+  document.getElementById('next-btn').disabled = current >= totalPages;
+  tbody.innerHTML = page.map(m => `<tr>
+    <td>
+      <div>${m.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);font-family:monospace">${m.id}</div>
+    </td>
+    <td>${m.provider}</td>
+    <td>${m.caps.map(c => `<span class="badge outline" style="margin:1px">${c}</span>`).join('')}</td>
+    <td>${m.context.toLocaleString()}</td>
+    <td style="font-size:12px">${m.inputPrice}/in<br>${m.outputPrice}/out</td>
+    <td>${statusBadge(m.status)}</td>
     <td class="actions">
-      <button title="查看">🔍</button>
+      <button title="测试">🔍</button>
       <button title="编辑">✏</button>
-      <button title="配置">⚙</button>
-      <button title="删除" style="color:var(--danger)">✕</button>
+      <button title="删除" style="color:var(--danger)">🗑</button>
     </td>
   </tr>`).join('');
 }
 
-function doFilter() {
-  const term = document.getElementById('search').value.toLowerCase();
-  filtered = knowledgeBases.filter(kb =>
-    kb.name.toLowerCase().includes(term) ||
-    kb.description.toLowerCase().includes(term) ||
-    kb.embedding.toLowerCase().includes(term)
-  );
-  current = 1;
-  renderTable();
-}
-
-document.getElementById('prev').onclick = () => {
-  if (current > 1) { current--; renderTable(); }
-};
-document.getElementById('next').onclick = () => {
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  if (current < totalPages) { current++; renderTable(); }
-};
-document.getElementById('search').addEventListener('input', doFilter);
-
-renderTable();
+document.getElementById('search').addEventListener('input', () => { current = 1; render(); });
+document.getElementById('prev-btn').onclick = () => { if(current > 1){ current--; render(); } };
+document.getElementById('next-btn').onclick = () => { const p = Math.ceil(filtered.length/PAGE_SIZE)||1; if(current < p){ current++; render(); } };
+render();
 </script>
 </body>
 </html>
