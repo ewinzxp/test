@@ -18,7 +18,7 @@ export default function AgentCreate() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    type: 'conversational',
+    type: 'conversation',
     model_id: undefined as number | undefined,
     config: {
       temperature: 0.7,
@@ -135,9 +135,9 @@ export default function AgentCreate() {
                 <Select value={formData.type} onValueChange={(v) => setFormData({ ...formData, type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="conversational">对话型</SelectItem>
+                    <SelectItem value="conversation">对话型</SelectItem>
                     <SelectItem value="tool">工具型</SelectItem>
-                    <SelectItem value="analytical">分析型</SelectItem>
+                    <SelectItem value="analysis">分析型</SelectItem>
                     <SelectItem value="creative">创作型</SelectItem>
                     <SelectItem value="workflow">工作流</SelectItem>
                   </SelectContent>

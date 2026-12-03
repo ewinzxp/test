@@ -62,15 +62,18 @@ class RoleService:
                 message=f"内置角色 {role.code} 不允许删除",
             )
 
-        # SQLite 默认未启用外键，CASCADE 不生效，显式清理关联表
+        # SQLite 默认未启用外键，CASCADE 不生效，需显式清理两张关联表。
+        # 关联行用 Core DELETE 清理后，用 Core DELETE 删除角色本体，避免 ORM
+        # 级联再次删除同一批关联行（StaleDataError）。先从会话驱逐该对象，
+        # 防止后续 flush 把已删除的角色重新写回。
         await self.db.execute(
             delete(role_permissions).where(role_permissions.c.role_id == role_id)
         )
         await self.db.execute(
             delete(user_roles).where(user_roles.c.role_id == role_id)
         )
-        await self.repo.delete(role)
-        await self.db.flush()
+        self.db.expunge(role)
+        await self.db.execute(delete(Role).where(Role.id == role_id))
 
     async def assign_permissions(self, role_id: int, permission_ids: list[int]) -> Role:
         role = await self.get_role(role_id)

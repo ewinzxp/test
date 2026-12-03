@@ -61,14 +61,15 @@ export const apiPromptService = {
   },
 
   async publishPrompt(id: number, changelog?: string): Promise<PromptRead> {
-    return apiClient.post(`/prompts/${id}/publish`, { changelog });
+    return apiClient.post(`/prompts/${id}/publish`, { changelog: changelog ?? '' });
   },
 
   async getPromptVersions(id: number): Promise<PromptVersionRead[]> {
     return apiClient.get(`/prompts/${id}/versions`);
   },
 
-  async rollbackPrompt(id: number, version: string): Promise<PromptRead> {
-    return apiClient.post(`/prompts/${id}/rollback`, { version });
+  /** 回滚请求体为 { version_id }（PRD / docs/api/prompt-api.md §2.6）。 */
+  async rollbackPrompt(id: number, versionId: number): Promise<PromptRead> {
+    return apiClient.post(`/prompts/${id}/rollback`, { version_id: versionId });
   },
 };

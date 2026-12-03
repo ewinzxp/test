@@ -17,7 +17,7 @@ export default function ToolCreate() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    name: '', description: '', type: 'api',
+    name: '', description: '', type: 'http_api',
     config: { method: 'GET', url: '', headers: {} as Record<string, string>, timeout: 10000 },
     parameters: [] as ToolParameter[],
   });
@@ -104,9 +104,9 @@ export default function ToolCreate() {
                 <Select value={formData.type} onValueChange={(v) => setFormData({ ...formData, type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="api">HTTP API</SelectItem>
-                    <SelectItem value="function">自定义函数</SelectItem>
-                    <SelectItem value="database">数据库</SelectItem>
+                    <SelectItem value="http_api">HTTP API</SelectItem>
+                    <SelectItem value="custom_function">自定义函数</SelectItem>
+                    <SelectItem value="builtin">内置</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -116,7 +116,7 @@ export default function ToolCreate() {
 
         {/* 右：API配置 + 参数 */}
         <div className="overflow-y-auto p-6 space-y-4">
-          {formData.type === 'api' && (
+          {formData.type === 'http_api' && (
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">HTTP API 配置</CardTitle></CardHeader>
               <CardContent className="space-y-4">

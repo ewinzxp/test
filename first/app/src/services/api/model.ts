@@ -6,7 +6,8 @@ export interface ProviderRead {
   type: string;
   status: string;
   endpoint: string;
-  api_key: string | null;
+  /** 仅写入，后端响应不返回 api_key（docs/api/provider-api.md）。 */
+  api_key?: string | null;
   description: string | null;
   model_count: number;
 }
