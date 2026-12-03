@@ -1,11 +1,22 @@
 from src.core.deps import PageParams
+from src.core.exceptions import BizException, ERROR_CODE_SELF_DELETE
+from src.modules.rbac.permissions import (
+    get_current_permission_codes,
+    require_permission,
+)
 from src.modules.role.schema import RoleRead
 from src.modules.user.model import User
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.infra.database import get_db
 from src.core.base_schema import ResponseSchema, PageResult
-from src.modules.user.schema import UserCreate, UserRead, UserAssignRoles, UserWithRolesRead
+from src.modules.user.schema import (
+    UserCreate,
+    UserRead,
+    UserAssignRoles,
+    UserMeRead,
+    UserWithRolesRead,
+)
 from src.modules.user.service import UserService
 from src.core.deps import get_current_user
 
@@ -20,22 +31,25 @@ def get_user_service(db: AsyncSession = Depends(get_db)) -> UserService:
 @router.post("", response_model=ResponseSchema[UserRead], summary="创建用户")
 async def create_user(
     data: UserCreate,
+    actor: User = Depends(require_permission("user:create")),
+    actor_codes: set[str] = Depends(get_current_permission_codes),
     svc: UserService = Depends(get_user_service),
 ):
-    # 由于返回的是 ORM 模型对象 
-    user = await svc.create_user(data)
-    
+    user = await svc.create_user(data, actor, actor_codes)
     return ResponseSchema(data=UserRead.model_validate(user))
 
+
 @router.get("/search", response_model=ResponseSchema[PageResult[UserRead]], summary="分页搜索用户")
-async def list_search_results(svc: UserService = Depends(get_user_service),
-                              params: PageParams = Depends()):
-    """分页搜索权限"""
+async def list_search_results(
+    actor: User = Depends(require_permission("user:list")),
+    params: PageParams = Depends(),
+    svc: UserService = Depends(get_user_service),
+):
+    """分页搜索用户"""
     users, total_count = await svc.search_page(params.offset, params.page_size, params.keyword)
 
-    # 列表推导式
     users = [UserRead.model_validate(p) for p in users]
-    page_result =  PageResult(
+    page_result = PageResult(
         items=users,
         total=total_count,
         page=params.page,
@@ -43,16 +57,22 @@ async def list_search_results(svc: UserService = Depends(get_user_service),
     )
     return ResponseSchema(data=page_result)
 
-@router.get("/me", response_model=ResponseSchema[UserRead], summary="获取当前登录用户信息")
-async def get_current_user(
-    current_user: User = Depends(get_current_user)
+
+@router.get("/me", response_model=ResponseSchema[UserMeRead], summary="获取当前登录用户信息")
+async def get_me(
+    current_user: User = Depends(get_current_user),
+    codes: set[str] = Depends(get_current_permission_codes),
 ):
-    
-    return ResponseSchema(data=UserRead.model_validate(current_user))
+    """返回本人信息与有效权限码；超管为 ["*"]。"""
+    me = UserMeRead.model_validate(current_user)
+    me.permissions = sorted(codes)
+    return ResponseSchema(data=me)
+
 
 @router.get("/{user_id}", response_model=ResponseSchema[UserWithRolesRead])
 async def get_user(
     user_id: int,
+    actor: User = Depends(require_permission("user:read")),
     svc: UserService = Depends(get_user_service),
 ):
     user = await svc.get_user(user_id)
@@ -61,6 +81,7 @@ async def get_user(
 
 @router.get("", response_model=ResponseSchema[list[UserRead]])
 async def list_users(
+    actor: User = Depends(require_permission("user:list")),
     offset: int = 0,
     limit: int = 100,
     svc: UserService = Depends(get_user_service),
@@ -68,21 +89,24 @@ async def list_users(
     users = await svc.list_users(offset, limit)
     return ResponseSchema(data=[UserRead.model_validate(u) for u in users])
 
+
 # PUT	/api/v1/users/{user_id}/roles	给用户分配角色
 @router.put("/{user_id}/roles", response_model=ResponseSchema[UserWithRolesRead])
 async def user_assign_roles(
     user_id: int,
     roles: UserAssignRoles,
+    actor: User = Depends(require_permission("user:assign")),
     svc: UserService = Depends(get_user_service),
 ):
-    user = await svc.assign_roles(user_id, roles.role_ids)
+    user = await svc.assign_roles(user_id, roles.role_ids, actor)
     return ResponseSchema(data=UserWithRolesRead.model_validate(user))
 
 
 # GET	/api/v1/users/{user_id}/roles	查看用户的角色列表
-@router.get("/{user_id}/roles",response_model=ResponseSchema[list[RoleRead]])
+@router.get("/{user_id}/roles", response_model=ResponseSchema[list[RoleRead]])
 async def get_user_roles_list(
     user_id: int,
+    actor: User = Depends(require_permission("user:read")),
     svc: UserService = Depends(get_user_service),
 ):
     user = await svc.get_user_with_roles(user_id)
@@ -94,7 +118,10 @@ async def get_user_roles_list(
 @router.delete("/{user_id}", response_model=ResponseSchema[bool])
 async def delete_user(
     user_id: int,
+    actor: User = Depends(require_permission("user:delete")),
     svc: UserService = Depends(get_user_service),
 ):
-    user = await svc.delete_user(user_id)
+    if user_id == actor.id:
+        raise BizException(code=ERROR_CODE_SELF_DELETE, message="不能删除当前登录账号")
+    await svc.delete_user(user_id)
     return ResponseSchema()

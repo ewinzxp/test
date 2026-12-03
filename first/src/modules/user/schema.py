@@ -7,6 +7,8 @@ class UserCreate(BaseModel):
     username: str
     email: EmailStr
     password: str
+    # 可选：创建时直接绑定角色；不传或空列表表示不绑定任何角色
+    role_ids: list[int] | None = None
 
 
 class UserRead(BaseModel):
@@ -25,6 +27,16 @@ class UserWithRolesRead(BaseModel):
     email: str
     is_active: bool
     roles: list[RoleRead] = []     # 从 role 模块导入 RoleRead
+    model_config = {"from_attributes": True}
+
+class UserMeRead(BaseModel):
+    """当前登录用户信息，附带有效权限码（超管为 ["*"]）"""
+    id: int
+    username: str
+    email: str
+    is_active: bool
+    is_superuser: bool = False
+    permissions: list[str] = []
     model_config = {"from_attributes": True}
 
 class UserAssignRoles(BaseModel):

@@ -64,6 +64,12 @@ def build_fresh() -> None:
     log("数据库初始化完成")
 
 
+def seed_rbac() -> None:
+    """幂等补齐 RBAC 内置权限与角色（任何分支在返回前都必须执行）"""
+    log("补齐 RBAC 内置权限与角色 ...")
+    run("seed_rbac.py")
+
+
 def rebuild_from_backup() -> None:
     """迁移失败时备份旧库并重建"""
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -82,6 +88,7 @@ def main() -> int:
     if not DB_FILE.exists():
         log("未发现数据库文件，开始初始化 ...")
         build_fresh()
+        seed_rbac()
         return 0
 
     # 情况 2：有库但缺迁移版本表（init_data.py 的 create_all 不会写入该表）
@@ -91,17 +98,20 @@ def main() -> int:
             build_fresh()
         else:
             run("-m", "alembic", "stamp", "head")
+        seed_rbac()
         return 0
 
     # 情况 3：正常升级
     result = run("-m", "alembic", "upgrade", "head", check=False)
     if result.returncode == 0:
         log("数据库已是最新版本")
+        seed_rbac()
         return 0
 
     # 情况 4：升级失败，说明库结构与迁移记录不一致
     log("迁移执行失败，数据库处于不一致状态")
     rebuild_from_backup()
+    seed_rbac()
     return 0
 
 

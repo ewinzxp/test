@@ -2,7 +2,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.base_repository import BaseRepository
 from src.modules.permission.model import Permission
-from sqlalchemy import select
+from src.modules.role.model import role_permissions
+from sqlalchemy import select, func
 
 
 class PermissionRepository(BaseRepository[Permission]):
@@ -20,8 +21,16 @@ class PermissionRepository(BaseRepository[Permission]):
         result = await self.db.scalars(select(Permission).where(Permission.id.in_(ids)))
         return result.all()
 
-        # 分页搜索
+    async def is_referenced(self, permission_id: int) -> bool:
+        """判断权限是否被任意角色引用（一次 COUNT 查询）。"""
+        stmt = (
+            select(func.count())
+            .select_from(role_permissions)
+            .where(role_permissions.c.permission_id == permission_id)
+        )
+        return (await self.db.scalar(stmt) or 0) > 0
 
+    # 分页搜索
     async def search_page(self, offset: int,
                           limit: int,
                           keyword: str | None) -> tuple[list[Permission], int]:
