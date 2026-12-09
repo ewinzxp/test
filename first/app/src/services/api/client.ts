@@ -65,7 +65,9 @@ class ApiClient {
   }
 
   async get<T>(path: string, options?: { params?: Record<string, unknown> }): Promise<T> {
-    const url = new URL(`${this.baseUrl}${path}`)
+    // baseUrl 可能是相对路径（如 /api/v1），new URL 需要绝对地址，
+    // 补上当前站点作为 base，保证相对路径与绝对路径都能解析。
+    const url = new URL(`${this.baseUrl}${path}`, window.location.origin)
     if (options?.params) {
       Object.entries(options.params).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
